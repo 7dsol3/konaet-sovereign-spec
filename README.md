@@ -11,6 +11,10 @@
 [KONAET: integração com o laboratório científico e o bot](ecosystem/README.md)
 · [BTC Lab: testes e puzzles públicos com checkpoint local](btc-lab/README.md)
 
+**Blockchain.com · coin-definitions:** a Konaet (SND) foi proposta como rede L1
+no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
+repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
+
 **Native Chain · Console 1.9.0 · .ko Studio · Consenso v8**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)

@@ -41,12 +41,18 @@ function Get-KonaetBtcSources([string]$Root) {
 }
 function Build-KonaetBtc([string]$Root,[string]$Output,[string]$Sdk='dotnet') {
     $lock=Get-KonaetBtcSources $Root
-    $version=(& $Sdk --version).Trim()
-    if($LASTEXITCODE -ne 0 -or $version -cne $script:KonaetBtcSdk){throw "Validated SDK $script:KonaetBtcSdk required"}
     $target=[IO.Path]::GetFullPath($Output)
     [IO.Directory]::CreateDirectory($target) | Out-Null
     $isolated=Join-Path ([IO.Path]::GetTempPath()) ('konaet-btc-build-'+[Guid]::NewGuid().ToString('N'))
     [IO.Directory]::CreateDirectory($isolated) | Out-Null
+    $utf8=New-Object Text.UTF8Encoding($false)
+    # The SDK is resolved inside the isolated directory, under the same pinned
+    # global.json used by restore and build. A newer SDK installed on the machine
+    # is therefore never the one checked, and a missing 10.0.404 still fails.
+    [IO.File]::WriteAllText((Join-Path $isolated 'global.json'),('{"sdk":{"version":"'+$script:KonaetBtcSdk+'","rollForward":"disable","allowPrerelease":false}}'),$utf8)
+    Push-Location $isolated
+    try {$version=([string](& $Sdk --version)).Trim(); $sdkExit=$LASTEXITCODE} finally {Pop-Location}
+    if($sdkExit -ne 0 -or $version -cne $script:KonaetBtcSdk){throw "Validated SDK $script:KonaetBtcSdk required"}
     $sources=Join-Path $isolated 'source'; [IO.Directory]::CreateDirectory($sources) | Out-Null
     $compile=New-Object 'System.Collections.Generic.List[string]'
     foreach($entry in $lock.files | Where-Object {$_.path.EndsWith('.cs',[StringComparison]::Ordinal)}) {
@@ -73,11 +79,9 @@ function Build-KonaetBtc([string]$Root,[string]$Output,[string]$Sdk='dotnet') {
   </ItemGroup>
 </Project>
 '@
-    $utf8=New-Object Text.UTF8Encoding($false)
     $projectFile=Join-Path $isolated 'Konaet.BtcLab.csproj'
     [IO.File]::WriteAllText($projectFile,$project.Replace('{INPUTS}',($compile -join "`n")),$utf8)
     [IO.File]::WriteAllText((Join-Path $isolated 'NuGet.Config'),'<configuration><packageSources><clear /></packageSources></configuration>',$utf8)
-    [IO.File]::WriteAllText((Join-Path $isolated 'global.json'),('{"sdk":{"version":"'+$script:KonaetBtcSdk+'","rollForward":"disable","allowPrerelease":false}}'),$utf8)
     $properties=@('-p:ImportDirectoryBuildProps=false','-p:ImportDirectoryBuildTargets=false',
         '-p:ImportDirectoryPackagesProps=false','-p:RestoreIgnoreFailedSources=false','-noAutoResponse')
     $buildLog=Join-Path $target 'build.log'
