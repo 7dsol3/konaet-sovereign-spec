@@ -9,19 +9,19 @@ Use `.ko` para definir regras de aceitação, executá-las com dados de teste e
 integrá-las ao perfil nativo da Konaet. Este guia usa o motor distribuído no
 repositório e na versão Windows.
 
-[Executar no navegador](https://konaet-ko-runtime.alkalipixie.chatgpt.site/console) ·
+[Executar no navegador](https://7dsol3.github.io/konaet-sovereign-spec/regras.html) ·
 [Referência da linguagem e API](KO-RUNTIME.md)
 
 ## Pelo navegador
 
-1. Abra o console `.ko`.
-2. Edite o fonte ou importe um arquivo `.ko`.
-3. Escolha **Transferência** ou **Fechamento** e preencha os dados.
-4. Clique em **Compilar e executar**.
+1. Abra as [Regras .ko](https://7dsol3.github.io/konaet-sovereign-spec/regras.html).
+2. Edite o fonte; a página já traz a política SindraRuntime.
+3. Clique em **Compilar** e confira o hash do programa.
+4. Escolha **Transferência** ou **Fechamento**, ajuste o contexto e execute.
 
-O resultado mostra as regras aprovadas ou a primeira regra que rejeitou os
-dados. As regras posteriores à rejeição aparecem como não executadas. Os
-controles do console permitem baixar o fonte e copiar o hash do programa.
+O resultado mostra se todas as regras da fase foram aceitas ou qual regra
+recusou os dados. A página roda o mesmo interpretador do Node no navegador,
+sem servidor e sem enviar o fonte ou o contexto para outro lugar.
 
 ## Criar seu projeto
 
@@ -112,20 +112,14 @@ O exemplo pronto é executado por:
 node examples/ko-use.cjs
 ```
 
-## Chamar a API
+## Chamar um serviço próprio
 
-O arquivo `examples/ko-request.json` contém fonte, fase e contexto completos.
-Com curl:
-
-```sh
-curl -H "Content-Type: application/json" --data-binary @examples/ko-request.json https://konaet-ko-runtime.alkalipixie.chatgpt.site/api/ko
-```
-
-No PowerShell do Windows, use `curl.exe` para chamar o executável curl.
-O serviço retorna HTTP 200 para regras aceitas, 422 para fonte/contexto/regra
-rejeitados e 413 para requisições maiores que 32 KiB. O contexto é informado
-pelo chamador; os dados enviados a esse serviço são destinados à execução
-pública de regras, sem necessidade de chaves privadas.
+O arquivo `examples/ko-request.json` contém fonte, fase e contexto completos,
+no formato aceito por um serviço `.ko` que você mesmo hospede. Defina o
+endereço HTTPS em `KONAET_KO_ENDPOINT` e use `npm run ko -- online`; a
+distribuição não traz endereço padrão. O comando confere se o serviço
+executou o mesmo programa compilado na sua máquina. Para testar sem servidor,
+use `npm run ko -- run` ou a página de regras no navegador.
 
 ## Dentro do VLOCK7SIN
 

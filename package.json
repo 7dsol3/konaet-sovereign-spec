@@ -1,10 +1,10 @@
 {
   "name": "konaet-sovereign-spec",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Konaet Native Chain: executable VLOCK7SIN nodes, .ko runtime and portable console",
   "private": true,
   "type": "module",
-  "license": "ISC",
+  "license": "BUSL-1.1",
   "engines": {
     "node": ">=24.22.2 <25"
   },
@@ -15,7 +15,8 @@
     "gateway": "node tools/operator-gateway.mjs",
     "test": "node --test --test-concurrency=4 tests/*.test.mjs tests/*.test.cjs chain/vlock7sin-js/tests/*.test.js",
     "manifest": "node tools/manifest.mjs",
-    "verify": "node tools/verify-publication.mjs"
+    "verify": "node tools/verify-publication.mjs",
+    "attacks": "node --test tests/ko-attack-benchmark.test.cjs"
   },
   "dependencies": {
     "ws": "file:vendor/ws"

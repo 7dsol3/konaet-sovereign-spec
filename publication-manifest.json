@@ -1,6 +1,6 @@
 {
   "schema": "konaet.spec.publication-manifest.v1",
-  "edition": "1.9.0",
+  "edition": "1.10.0",
   "purpose": "Integrity inventory for executable nodes, console, runtime and documentation",
   "publicNetworkDeployed": false,
   "containsProductionKeys": false,
@@ -61,9 +61,14 @@
       "sha256": "969153d8c92751d42d0c15bd590d27583d5b18954dbe1af59be6695eae53d5b5"
     },
     {
+      "path": "AUDIT-SCOPE.md",
+      "bytes": 3449,
+      "sha256": "b127d1236dded287f927857e489861a0f291730095c1dca63b2c8a27115cb395"
+    },
+    {
       "path": "COMPARISON.md",
-      "bytes": 3025,
-      "sha256": "636cafa8ae63c62fe4b70f339ab4b1f32b1bc2c843af0034cfea71a41a4c72a9"
+      "bytes": 3135,
+      "sha256": "8a21ab84c4199544beb56f6c4e802d4401121aa7f1f2106a9eabd8addf3c37f4"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -77,13 +82,13 @@
     },
     {
       "path": "ECOSYSTEM.md",
-      "bytes": 2222,
-      "sha256": "c0e127c876d50627a0c2f78b7de1241942cf5f73579c07f11babdae86e635a1e"
+      "bytes": 2224,
+      "sha256": "c53e8103f2f7a0147a0ce72ba6b625e1e987fc2190398b72fcc21c136150655b"
     },
     {
       "path": "EVIDENCE.md",
-      "bytes": 3264,
-      "sha256": "22032bc0803eea0c5adb0b96b75914f7d312a6e9cdbcf5291ac892a9c9c8b1fb"
+      "bytes": 3345,
+      "sha256": "4acb17cf871b1c0604032fea94930ff0b0cdbfa4d12af4bbcdcab42f6f329787"
     },
     {
       "path": "GATEWAY.md",
@@ -96,39 +101,54 @@
       "sha256": "9e6abd622264f45c2e9765073cfe6fbdabbee8a0fc855f877a042266fc5c2428"
     },
     {
+      "path": "KO-ASSET.md",
+      "bytes": 3831,
+      "sha256": "6d684647132cfe0e59d3541194a682178adab32e8e60b2154776b23215cafd58"
+    },
+    {
       "path": "KO-CONSENSUS.md",
       "bytes": 7162,
       "sha256": "b82f8e7d3a9a6485d655e86fab681717180e4b5c55bd81d55e3cfab91a3c5107"
     },
     {
       "path": "KO-PROGRAM.md",
-      "bytes": 7951,
-      "sha256": "ae40d879361d9fa330880d105507d47374cd64c9da39634697156c7f90afaa3b"
+      "bytes": 11100,
+      "sha256": "6057283098ac5d104289ed2e457aeb74fcd3ea2ddf5921d264c99d67c3ec4604"
     },
     {
       "path": "KO-QUICKSTART.md",
-      "bytes": 5517,
-      "sha256": "d491369b01310cd770a34e3703ad890ad320ab01f3e4d46aae3ae73a4309ecea"
+      "bytes": 5462,
+      "sha256": "fd533cac8bae3ad64c9a61c58829d6bbea93fd9fe372422db70cc5583c82f349"
     },
     {
       "path": "KO-RUNTIME.md",
-      "bytes": 5221,
-      "sha256": "475c39cdb7adb8113f2b55824dfcbe811215c3a179635b6ccd78066f65a22ca5"
+      "bytes": 5462,
+      "sha256": "88f5bc83f6e6280f2bee018befad22004b6ca26a9c2354bf22b470ffe3e686e6"
+    },
+    {
+      "path": "KO-SECURITY-BENCHMARK.md",
+      "bytes": 4035,
+      "sha256": "d4ec6b88ced252fa61b88ea7bc3f4b4f8f81074a7e551721e4b4a530d0f95857"
     },
     {
       "path": "LEIA-ME.txt",
-      "bytes": 1921,
-      "sha256": "1191db9815c5cfb44ef437f6a5b6a4edce453fef78756d1c5be31bb6f1890d11"
+      "bytes": 1922,
+      "sha256": "384ea3fa4c035eb123894fa29c4e3246e106a2e908d9db4682a93a98073fc198"
     },
     {
       "path": "LICENSE",
-      "bytes": 787,
-      "sha256": "156333f607f94313bdd53ac0fbb2bbd77289375c8b00f97c5ca360baa40d3449"
+      "bytes": 5044,
+      "sha256": "15328b42d3d8cf26a4003471318652afe58a5844a515d91fb6c24bbbc1f562cd"
     },
     {
       "path": "NOMENCLATURE.md",
       "bytes": 9055,
       "sha256": "3e51b58d536123414648da80c8030584d8629cac474960526451b9a53cc5877e"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 999,
+      "sha256": "7195df32e550fa4e847356dca748519a8b10b0231bb6677d9429fb4843f04e3a"
     },
     {
       "path": "PROTOCOL.md",
@@ -137,8 +157,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 14767,
-      "sha256": "f985f5336a5e52aaf44745970050830196831365ecbe156b2ef7886f38b87aa5"
+      "bytes": 17231,
+      "sha256": "710d94e244451dd8378c2c58f05ef5d621455f768ff36c37e35c299d06095999"
     },
     {
       "path": "RECOVERY.md",
@@ -147,8 +167,8 @@
     },
     {
       "path": "RELEASE-NOTES.md",
-      "bytes": 3144,
-      "sha256": "ed6042b288d5f3acf7120091a6b6150ef27fb819e983aa28e4f743244ccd9ffa"
+      "bytes": 4883,
+      "sha256": "993b8aa0f2de882bfe39679fe1a840d51cdf42a462798b2c77658cf63d53b7f8"
     },
     {
       "path": "REMOTE-VALIDATION.md",
@@ -157,8 +177,8 @@
     },
     {
       "path": "SECURITY.md",
-      "bytes": 3923,
-      "sha256": "89708a30c216c0865585e59bb2639ddf54e7692e9a370ab81eb7f87ae008f1c2"
+      "bytes": 4775,
+      "sha256": "01fe74aa80c1f1683976997ce9e8551e3f203f1d2306046eb5710cbae9c68f5d"
     },
     {
       "path": "SOCIAL-RECEIPTS.md",
@@ -232,8 +252,8 @@
     },
     {
       "path": "btc-lab/README.md",
-      "bytes": 4121,
-      "sha256": "1c1edc56112b0e339d8ea5c9cc42ab1e25033d43fe459de598022fa452a845f8"
+      "bytes": 4144,
+      "sha256": "02a0bf1b36fef28205a905571bbf5ac17f7e3b2fc525156b3fb3f21da327ebb5"
     },
     {
       "path": "btc-lab/Start-KonaetPuzzle.ps1",
@@ -337,18 +357,23 @@
     },
     {
       "path": "chain/ko-program/auth.js",
-      "bytes": 2945,
-      "sha256": "12afb6c7fd55df79d3d1e3aa71e2945291a2f4e84a70c0147c5e7a37162f65e9"
+      "bytes": 4762,
+      "sha256": "93ffe162e2b8c0574b396f86dcee3fc90d210ce6c0f5b0fd6d91edbba0009cab"
     },
     {
       "path": "chain/ko-program/cli.js",
-      "bytes": 4521,
-      "sha256": "b2b6ce119ffd09f98442dd51d77cf1590c450e5df957226cf541753184a5f408"
+      "bytes": 6995,
+      "sha256": "7e39d5839a53b1e33fe5878ed2d01faa59936d71c4a4894c1df0cd3de1a87111"
     },
     {
       "path": "chain/ko-program/examples/Counter.ko",
       "bytes": 585,
       "sha256": "4e6ebe4f89038c9ff9c41e27eb623511c1a6ae605e23e3ebd09fcc5a27a798fe"
+    },
+    {
+      "path": "chain/ko-program/examples/KonaetAsset.ko",
+      "bytes": 2803,
+      "sha256": "8dde798d5437ea73b28a6e50d11ac9369a249ed45a3ba5bc195a7cc4d276d846"
     },
     {
       "path": "chain/ko-program/examples/RegistryToken.ko",
@@ -372,18 +397,23 @@
     },
     {
       "path": "chain/ko-program/messages.js",
-      "bytes": 4921,
-      "sha256": "3683313f6331c32e5fdc39ba3c5edbb27942c25d58abd06110eda88c3b407cfb"
+      "bytes": 6270,
+      "sha256": "c71093e3b54b7eaa2c2515a23cb41740207c790a0e4a189e721402b0399118be"
     },
     {
       "path": "chain/ko-program/runtime.js",
-      "bytes": 28687,
-      "sha256": "36defdb3706dea400d5314b6f4407a0a180f91f1899418b879f5ffc560e2e30d"
+      "bytes": 35520,
+      "sha256": "388d0fe2436e2027fc82a4804a576f72f119f24c0ec4caf9ff1f2f139eaa1617"
+    },
+    {
+      "path": "chain/ko-program/standards.js",
+      "bytes": 3621,
+      "sha256": "4238220e6548ac2cc331d8f95aaa5fccc782ada287090e8abac791dc8af752f6"
     },
     {
       "path": "chain/ko-program/store.js",
-      "bytes": 8427,
-      "sha256": "8f7d739b4f35871e58da972ce53970bda2f5792f7d41627f744366a1e2eb49e3"
+      "bytes": 8941,
+      "sha256": "8ff84d9810d856f64d9ffc8b92b4e01fa11681e4a154a7ca580d9181a39fb9b5"
     },
     {
       "path": "chain/network/sovereign/HybridRoundChangeQuorum.js",
@@ -427,8 +457,8 @@
     },
     {
       "path": "chain/package.json",
-      "bytes": 99,
-      "sha256": "53ed76f75bbfce68d513a71a27a70e95659724ddb49d2c2a8fa0c10d10324fc4"
+      "bytes": 100,
+      "sha256": "6c7a384c0e4993b5f070ec59480944d242b97767b0469041f186157c9a063098"
     },
     {
       "path": "chain/scripts/buildIndependentGenesis.js",
@@ -462,8 +492,8 @@
     },
     {
       "path": "chain/vlock7sin-js/LICENSE",
-      "bytes": 750,
-      "sha256": "9bda45559c47328f33df0fa377cee49b7c8ef27f111383e25edded323ef1644c"
+      "bytes": 5044,
+      "sha256": "15328b42d3d8cf26a4003471318652afe58a5844a515d91fb6c24bbbc1f562cd"
     },
     {
       "path": "chain/vlock7sin-js/src/actum.js",
@@ -497,8 +527,8 @@
     },
     {
       "path": "chain/vlock7sin-js/src/contractEvent.js",
-      "bytes": 5921,
-      "sha256": "a8b3931bbcc295fbab21138bda2c3c80c4dc1a96dabae0158e48fb107386d393"
+      "bytes": 6154,
+      "sha256": "009d5d919f8bcbf4cb2a076dd3185216f0190cef18c0d65ff56413911b1733f4"
     },
     {
       "path": "chain/vlock7sin-js/src/crypto.js",
@@ -721,14 +751,34 @@
       "sha256": "4e6ebe4f89038c9ff9c41e27eb623511c1a6ae605e23e3ebd09fcc5a27a798fe"
     },
     {
+      "path": "docs/examples/KonaetAsset.ko",
+      "bytes": 2803,
+      "sha256": "8dde798d5437ea73b28a6e50d11ac9369a249ed45a3ba5bc195a7cc4d276d846"
+    },
+    {
       "path": "docs/examples/RegistryToken.ko",
       "bytes": 1121,
       "sha256": "c4187435834a920e6ef28be52fea431d5940107b6a2ec14b3f04294a9b72eff3"
     },
     {
+      "path": "docs/examples/SindraRuntime.ko",
+      "bytes": 603,
+      "sha256": "81ec0c351fd5f12aaba8b91b4c6b672f87fa780605d2e537326d2e429bbdc13e"
+    },
+    {
       "path": "docs/examples/SocialReceiptRegistry.ko",
       "bytes": 754,
       "sha256": "ebb9d9d1cd13dee22e73923d5f4cf35dc48973943f0631cfcf02460639fe46fa"
+    },
+    {
+      "path": "docs/examples/ko-closure-context.json",
+      "bytes": 61,
+      "sha256": "9c804d18d37dbe67f2ac249b1ecaff876cdfa1792b360d173d97ad6476f6b2f2"
+    },
+    {
+      "path": "docs/examples/ko-transfer-context.json",
+      "bytes": 360,
+      "sha256": "a4a8d33f2ff7293bd53906c954286c5f31cb736e7a253a6cdcee1053b2846d20"
     },
     {
       "path": "docs/favicon.svg",
@@ -737,8 +787,13 @@
     },
     {
       "path": "docs/index.html",
-      "bytes": 5919,
-      "sha256": "8b9572a0e7086be48ff25e83eecb36b1ffa39745d029602e207a814c8ab00f8d"
+      "bytes": 5942,
+      "sha256": "6eda5a819cc2c4a993d4d5d9bc9cf952dca16894e0b247361b68d2a62156afd8"
+    },
+    {
+      "path": "docs/policy-runtime.mjs",
+      "bytes": 7149,
+      "sha256": "cfa73c04bdacb0d5e558f16b4ddfde252b6ea74dc39aedad7a841bb6b5ee58f2"
     },
     {
       "path": "docs/program-auth.mjs",
@@ -747,13 +802,23 @@
     },
     {
       "path": "docs/program-messages.mjs",
-      "bytes": 5125,
-      "sha256": "56d0f0d509d4853d49aba27cfbf7d044fcd155ceefc024a7fba9b72ba5d20f5a"
+      "bytes": 6518,
+      "sha256": "362a1b6dbcd58fcd93fa0c6c2041d9d05b5a3c090728047b0a38b33b4d30354e"
     },
     {
       "path": "docs/program-runtime.mjs",
-      "bytes": 29529,
-      "sha256": "dc47a3e1b91c42cd1df249f56a833206236af1f5ced0c28393615610cf51e164"
+      "bytes": 36413,
+      "sha256": "b0f7b2bf2924060a01b65979caa0dd419bf90497733289c0743568eba4d7bd9f"
+    },
+    {
+      "path": "docs/regras.html",
+      "bytes": 4347,
+      "sha256": "9f898afbd325702f9498de050d711c0de49434c4fd74d4f46344b68390019fb4"
+    },
+    {
+      "path": "docs/regras.mjs",
+      "bytes": 2595,
+      "sha256": "1552d8ac331eeb68c451051ac2422342a4709caa4fb4bd0779283337cbbd4a80"
     },
     {
       "path": "docs/studio.css",
@@ -1082,23 +1147,23 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 839,
-      "sha256": "cbd0bfcec001313f4fad2317515bf0d6ad343350e8e204cc11cc78a1a77755dc"
+      "bytes": 846,
+      "sha256": "c27aa9874526f70de7ba6119ef68dbef306b4ecb8198f443a72b425a6e3af4c3"
     },
     {
       "path": "package.json",
-      "bytes": 718,
-      "sha256": "aa480f339af4662f3fc3e12c2db55cbe8b4a313b40c9de0d57aae8f3f87c9ace"
+      "bytes": 789,
+      "sha256": "304421a035928ef002425c24592327c65b273fe62e1ab560c3f4400b82103a6e"
     },
     {
       "path": "polyglot/DEPENDENCIES.md",
-      "bytes": 1425,
-      "sha256": "641ad5569ab4cab2401158f0451347a38e0a94b30d49f811c5dfe221eeaf4296"
+      "bytes": 1460,
+      "sha256": "bb1853f59cdac43fe18dfa4fb59146d231fe443b7134e529a1f8b1a513961d27"
     },
     {
       "path": "polyglot/README.md",
-      "bytes": 5715,
-      "sha256": "6ebb0beab970c87451e5bfd2f4d1d921d5d06f9da91ce9efbb820d714f9a3859"
+      "bytes": 5772,
+      "sha256": "6a9986c293929c5f2268fcf2eb21b1e9d115b9c9038f250497600ef85c26c136"
     },
     {
       "path": "polyglot/RESULTS.md",
@@ -1107,13 +1172,13 @@
     },
     {
       "path": "polyglot/c/receipt.c",
-      "bytes": 3681,
-      "sha256": "b95b8d82ba16a5d6f2341dd6eb0cddbbe95910eec09bd276049cd76ed3a098fe"
+      "bytes": 3691,
+      "sha256": "2b01e4c0690f760cc41a49a23ab820cac83c7953ab1b3112342971b5525c1e12"
     },
     {
       "path": "polyglot/c/receipt.h",
-      "bytes": 509,
-      "sha256": "8958f234a366c275b702f897fd905d0a3a0118913728848a4d91161c44489bf5"
+      "bytes": 519,
+      "sha256": "1b3509f49a3c616216cb51a8d89f55e3a881466d56a74756c82279b202ab3de1"
     },
     {
       "path": "polyglot/conformance.mjs",
@@ -1122,8 +1187,8 @@
     },
     {
       "path": "polyglot/cpp/receipt.cpp",
-      "bytes": 3837,
-      "sha256": "c942277d6b9319b2f7d36d8882982ab7ab73b9841a2cc1d750f4e3035275a8eb"
+      "bytes": 3847,
+      "sha256": "4c7f2c6756900757a0dae15c555f8251731bf044393d07eb590c98e9d352d1e5"
     },
     {
       "path": "polyglot/csharp/Konaet.Receipt.csproj",
@@ -1132,8 +1197,8 @@
     },
     {
       "path": "polyglot/csharp/Program.cs",
-      "bytes": 2143,
-      "sha256": "92c0fca89d4dbab5edb8c49b4679cb8ec5709ae6c8e9998bb9cc616d55e818d4"
+      "bytes": 2153,
+      "sha256": "0a3119234d034edf154ef8569ad82778e0f2f3f9f0d46fe34a46787e8a0b4782"
     },
     {
       "path": "polyglot/generate-vectors.mjs",
@@ -1142,8 +1207,8 @@
     },
     {
       "path": "polyglot/go/main.go",
-      "bytes": 1662,
-      "sha256": "3f0b49436f035217ef7b539de70a638f07dfddd8b1effd05b3c37b9f1a8fce03"
+      "bytes": 1672,
+      "sha256": "eaa13f70d01d8fba3b12dc82cbd1db5060ce995ff1523d22958ad41a43054463"
     },
     {
       "path": "polyglot/node/export-frame.cjs",
@@ -1152,18 +1217,18 @@
     },
     {
       "path": "polyglot/node/receipt.cjs",
-      "bytes": 1651,
-      "sha256": "4d5295e482e8abc93e59789e21c7221c273b3c218fdf0a84079365ab35d7449b"
+      "bytes": 1661,
+      "sha256": "8dc62cfce51bf84f7d1302aa37d93b1a811a602582708b28adf59b5166dfe55b"
     },
     {
       "path": "polyglot/perl/receipt.pl",
-      "bytes": 1401,
-      "sha256": "5ebc7d951275125942e1b65129b0c9f4c92940ec3cd2a32d8546b5f621304648"
+      "bytes": 1411,
+      "sha256": "27a8f15771e456d8bc597ed4a2475d71a2f2dbb8c70d45c23d3e988ddbf339e6"
     },
     {
       "path": "polyglot/python/receipt.py",
-      "bytes": 1417,
-      "sha256": "d220c2d41225bff0e615f0b157065511a7aa6dfcec20a2c4ef90cbfe21e2c1ed"
+      "bytes": 1435,
+      "sha256": "2d69a3e0a0447f355cdf22890602a12b83c722bd360a0d3b57f55f2b4a02d875"
     },
     {
       "path": "polyglot/rust/Cargo.lock",
@@ -1172,28 +1237,28 @@
     },
     {
       "path": "polyglot/rust/Cargo.toml",
-      "bytes": 251,
-      "sha256": "d837c239f36bc38a7293daa8ee28da878d20f0f78fa2e15cf5f8a35e0f6985f5"
+      "bytes": 256,
+      "sha256": "d7b57ad0f3ab27286def7935fdf1c6930baca96a0a9f95ea9b62b9b7454986c5"
     },
     {
       "path": "polyglot/rust/src/main.rs",
-      "bytes": 1826,
-      "sha256": "5fc763f361e90e1108b4b6e88f3cf7ffd001d640d84a16826bb82b4e8eebf569"
+      "bytes": 1836,
+      "sha256": "1274e72645abca099f27f3a29e8c7dee4a3aea987b90941c9c7717d85df196fc"
     },
     {
       "path": "polyglot/shell/receipt.sh",
-      "bytes": 428,
-      "sha256": "983e2450bc5773eef996cc99f8a0d7daa6d3794315bb3822de8a7934c0a2a71b"
+      "bytes": 438,
+      "sha256": "63d063e085c7b19c5557359faafd4ba269c2df06bfa8658aee1092be3337c13a"
     },
     {
       "path": "polyglot/spec/KRP-0001.mediawiki",
-      "bytes": 3353,
-      "sha256": "9e7cb096f0080541970ffc9119a417f86b0d6253dc9c3af74d6b4b2a4d94aaa9"
+      "bytes": 3436,
+      "sha256": "840c7867e0b8af2f48b2c01319c346fa392df49486c0fbeeca58c3840937a3d8"
     },
     {
       "path": "polyglot/spec/krp-0001.tex",
-      "bytes": 2557,
-      "sha256": "9fab0c62edeee06fa6788ec77840cbd3ddccb0a23069f420a8c7ba0d7a35174b"
+      "bytes": 2605,
+      "sha256": "27f16c1fe8908f6d665abf90e5cec215702dc8d85a4110cbaf973962cb757832"
     },
     {
       "path": "polyglot/vectors.json",
@@ -1207,8 +1272,8 @@
     },
     {
       "path": "runtime/LICENSE",
-      "bytes": 750,
-      "sha256": "9bda45559c47328f33df0fa377cee49b7c8ef27f111383e25edded323ef1644c"
+      "bytes": 5044,
+      "sha256": "15328b42d3d8cf26a4003471318652afe58a5844a515d91fb6c24bbbc1f562cd"
     },
     {
       "path": "runtime/SindraRuntime.ko",
@@ -1231,6 +1296,16 @@
       "sha256": "cab2ee0554a4ad1d188193081f8ef74159d99da7fa0470a2a41bf3cf5b7b4fe5"
     },
     {
+      "path": "tests/ko-asset-standard.test.cjs",
+      "bytes": 6352,
+      "sha256": "567fd2586e812755f487330c89301d505244d99cf8967e8a8c99fc805e8b4d74"
+    },
+    {
+      "path": "tests/ko-attack-benchmark.test.cjs",
+      "bytes": 10209,
+      "sha256": "6381ca9fe2008e63fd54ccdc7a1b91fc6952d7d429ae5cba1e08527ccdf79093"
+    },
+    {
       "path": "tests/ko-cli.test.mjs",
       "bytes": 5023,
       "sha256": "c78cf29829dde9a05d6d8dce1656af3d2eb2d020c539b644258151da8943a9f3"
@@ -1246,6 +1321,11 @@
       "sha256": "acd8d1925335fbf3dae765a4dadcba46cae9a8084a063c37f650d2a58f53cda9"
     },
     {
+      "path": "tests/ko-policy-browser.test.mjs",
+      "bytes": 1788,
+      "sha256": "302df3bc75c0c273413374f5f2f7397b6c51ee28028184b4f4cc5b4e2c5f6ced"
+    },
+    {
       "path": "tests/ko-program-auth.test.cjs",
       "bytes": 8334,
       "sha256": "de34acfa13b4639dd34a197efe72bb062199c5dd7dd12a95db1d8f5db3049bbe"
@@ -1254,6 +1334,16 @@
       "path": "tests/ko-program-browser.test.mjs",
       "bytes": 3648,
       "sha256": "57211f43f906cd25d480ad4ea3da22763bfedd54e0c775c63446796dab344401"
+    },
+    {
+      "path": "tests/ko-program-hybrid.test.cjs",
+      "bytes": 8399,
+      "sha256": "78368d83772543a884e27906166e9ad97eb92c10e9922b23278fd2e32de1a597"
+    },
+    {
+      "path": "tests/ko-program-messages.test.cjs",
+      "bytes": 7819,
+      "sha256": "33b16281796e983505be859ab83d7f808c6230db6c91e999b9bd51eaf7542149"
     },
     {
       "path": "tests/ko-program-store.test.cjs",
@@ -1332,8 +1422,8 @@
     },
     {
       "path": "tools/build-program-browser.mjs",
-      "bytes": 2156,
-      "sha256": "29d366c7dee3794fbba364dc3b1530dad59fb9fcdf0e9bf532589ace165d53f9"
+      "bytes": 2867,
+      "sha256": "914c84b512da620093b36470a0dfbbd5b5589c9831fe111cb82829a843a1640d"
     },
     {
       "path": "tools/console.mjs",
@@ -1347,13 +1437,13 @@
     },
     {
       "path": "tools/files.mjs",
-      "bytes": 12746,
-      "sha256": "33eaf00476bf8f68dc2dc35dc2820dab227dfe7dd93d5bcecc1d7497ada4837c"
+      "bytes": 13329,
+      "sha256": "e4e67e4681afae4df7961914eed2bde0f1d241373820ed169843bcb17a441d55"
     },
     {
       "path": "tools/ko.mjs",
-      "bytes": 5748,
-      "sha256": "5137d32b04637e126050266c13e3d2ff1f67b6b8e76f23ce6047bd3e4d158fd4"
+      "bytes": 6347,
+      "sha256": "3630b33ca6ee75da590bc4d8fcffaf4941f413c0fa8ef00ab1a87ddac3df95b2"
     },
     {
       "path": "tools/manifest.mjs",

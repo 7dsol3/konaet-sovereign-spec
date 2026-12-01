@@ -1,0 +1,102 @@
+contract KonaetAsset v1
+runtime: KONAET_KO_PROGRAM_V1
+# KNP-002: ativo nativo .ko de referencia.
+# Sem gasto por terceiros, teto fixo no codigo, emissao encerravel,
+# troca de dono em duas etapas e recusa do endereco nulo.
+
+storage owner: address = caller;
+storage pendingOwner: address = "v7aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+storage supply: u128 = 0;
+storage capacity: u128 = 1000000000000000000;
+storage assetDecimals: u128 = 9;
+storage mintingOpen: bool = true;
+mapping balances: address => u128;
+event Transfer(sender: address, recipient: address, amount: u128);
+event Minted(recipient: address, amount: u128);
+event Burned(holder: address, amount: u128);
+event MintingClosed(finalSupply: u128);
+event OwnerProposed(current: address, proposed: address);
+event OwnerAccepted(previous: address, current: address);
+
+fn transfer(recipient: address, amount: u128) -> u128 {
+  require amount > 0;
+  require recipient != caller;
+  require recipient != "v7aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  require balances[caller] >= amount;
+  set balances[caller] = balances[caller] - amount;
+  set balances[recipient] = balances[recipient] + amount;
+  emit Transfer(caller, recipient, amount);
+  return balances[caller];
+}
+
+fn mint(recipient: address, amount: u128) -> u128 {
+  require caller == owner;
+  require mintingOpen;
+  require amount > 0;
+  require recipient != "v7aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  require supply + amount <= capacity;
+  set supply = supply + amount;
+  set balances[recipient] = balances[recipient] + amount;
+  emit Minted(recipient, amount);
+  return supply;
+}
+
+fn closeMinting() -> u128 {
+  require caller == owner;
+  require mintingOpen;
+  set mintingOpen = false;
+  emit MintingClosed(supply);
+  return supply;
+}
+
+fn burn(amount: u128) -> u128 {
+  require amount > 0;
+  require balances[caller] >= amount;
+  set balances[caller] = balances[caller] - amount;
+  set supply = supply - amount;
+  emit Burned(caller, amount);
+  return supply;
+}
+
+fn proposeOwner(candidate: address) -> bool {
+  require caller == owner;
+  require candidate != caller;
+  require candidate != "v7aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  set pendingOwner = candidate;
+  emit OwnerProposed(caller, candidate);
+  return true;
+}
+
+fn acceptOwner() -> bool {
+  require caller == pendingOwner;
+  let previous: address = owner;
+  set owner = caller;
+  set pendingOwner = "v7aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  emit OwnerAccepted(previous, caller);
+  return true;
+}
+
+view fn balanceOf(account: address) -> u128 {
+  return balances[account];
+}
+
+view fn totalSupply() -> u128 {
+  return supply;
+}
+
+view fn maxSupply() -> u128 {
+  return capacity;
+}
+
+view fn decimals() -> u128 {
+  return assetDecimals;
+}
+
+view fn mintingIsOpen() -> bool {
+  return mintingOpen;
+}
+
+view fn currentOwner() -> address {
+  return owner;
+}
+end

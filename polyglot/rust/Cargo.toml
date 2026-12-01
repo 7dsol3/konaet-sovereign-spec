@@ -3,7 +3,7 @@ name = "konaet-receipt"
 version = "1.0.0"
 edition = "2021"
 rust-version = "1.85"
-license = "ISC"
+license = "BUSL-1.1"
 authors = ["Adilson Oliveira / 7dsol3"]
 publish = false
 

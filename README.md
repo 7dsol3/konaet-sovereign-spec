@@ -3,7 +3,7 @@
 <div align="center">
   <img src="assets/konaet-native-cover.svg" width="100%" alt="Konaet Soberana — tecnologia com identidade própria">
 
-  <p><a href="https://konaet-ko-runtime.alkalipixie.chatgpt.site">Ecossistema Konaet</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/">.ko Studio</a> · <a href="KO-PROGRAM.md">Criar contratos</a> · <a href="https://wa.me/message/43CXZJ7NW2FPDO">Projetos e parcerias</a></p>
+  <p><a href="ECOSYSTEM.md">Ecossistema Konaet</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/">.ko Studio</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/regras.html">Regras .ko</a> · <a href="KO-PROGRAM.md">Criar contratos</a> · <a href="https://wa.me/message/43CXZJ7NW2FPDO">Projetos e parcerias</a></p>
 </div>
 
 # Konaet Soberana
@@ -15,7 +15,7 @@
 no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.9.0 · .ko Studio · Consenso v8**
+**Native Chain · Console 1.10.0 · .ko Studio · Consenso v8**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -35,6 +35,27 @@ e um console que inicia quatro processos validadores no seu computador.
 [Releases](https://github.com/7dsol3/konaet-sovereign-spec/releases)
 
 ![Mapa de alto nível: regras .ko, validação, VLOCK7SIN e estado; Money DNA e ativos com identidades próprias.](assets/konaet-architecture.svg)
+
+## Edição 1.10: ataques conhecidos, ativo próprio e assinatura pós-quântica
+
+- **[Ataques conhecidos reescritos em .ko](KO-SECURITY-BENCHMARK.md):** The DAO,
+  BEC, Parity, GovernMental, King of the Ether, `tx.origin`, aleatoriedade por
+  bloco, replay ETH/ETC, endereço curto e corrida do `approve`, cada um como
+  teste executável (`npm run attacks`).
+- **[KNP-002](KO-ASSET.md):** padrão de ativo `.ko` sem gasto por terceiros,
+  com teto fixo no código, emissão encerrável e troca de dono em duas etapas.
+- **[Ed25519 + ML-DSA-65 nos contratos](KO-PROGRAM.md#assinatura-pós-quântica-ed25519--ml-dsa-65):**
+  implantação e chamadas com as duas assinaturas, endereço híbrido próprio e
+  política fixada no journal.
+- **[Mensagens entre contratos](KO-PROGRAM.md#mensagens-entre-contratos-sem-reentrância):**
+  chamadas enfileiradas, entregues só depois que o contrato atual termina,
+  numa transação atômica.
+- **[Regras .ko no navegador](https://7dsol3.github.io/konaet-sovereign-spec/regras.html):**
+  o interpretador de políticas roda na página, sem servidor externo.
+
+As assinaturas híbridas e as mensagens funcionam no runtime, na CLI e no
+journal. Os perfis de consenso v7 e v8 continuam como estão e recusam esses
+dois recursos até uma nova gênese. [Escopo para auditoria externa](AUDIT-SCOPE.md).
 
 ## Contratos .ko com estado e assinatura
 
@@ -265,6 +286,25 @@ npm run ko -- online runtime/SindraRuntime.ko examples/ko-transfer-context.json
 O comando `online` executa na API pública e confere o hash do programa
 retornado. [Formato, contexto e comandos](KO-RUNTIME.md).
 
+## Licença e uso comercial
+
+A partir da 1.10.0, este repositório é distribuído sob a
+[Business Source License 1.1](LICENSE), de Adilson Oliveira (7dsol3).
+
+- **Livre, sem contrato:** ler, estudar, compilar, testar, avaliar,
+  conferir recibos, provas, assinaturas e vetores de conformidade, e fazer
+  pesquisa de segurança relatada conforme [SECURITY.md](SECURITY.md).
+- **Exige licença comercial do autor:** qualquer outro uso em produção,
+  inclusive operar rede, nó, validador ou runtime de contratos baseado neste
+  código, ou oferecê-lo dentro de produto ou serviço para terceiros.
+- Cada versão passa para a GPL 2.0 ou posterior na data de mudança indicada
+  em [LICENSE](LICENSE), no máximo quatro anos depois de publicada. A 1.10.0
+  muda em 01/12/2030. Versões até a 1.9 continuam sob ISC.
+- Componentes de terceiros mantêm suas licenças, listadas em [NOTICE](NOTICE).
+
+Contato para licenças e parcerias: [7dsol3](https://github.com/7dsol3) ou
+[Projetos e parcerias](https://wa.me/message/43CXZJ7NW2FPDO).
+
 ## Documentação
 
 - [Operação e separação entre demonstração e rede pública](DEPLOYMENT.md)
@@ -274,7 +314,7 @@ retornado. [Formato, contexto e comandos](KO-RUNTIME.md).
 - [Nomenclatura Konaet](NOMENCLATURE.md)
 - [Perfil de evento assinado](PROTOCOL.md)
 - [Testes, resultados e escopo](EVIDENCE.md)
-- [Segurança](SECURITY.md) e [licença ISC](LICENSE)
+- [Segurança](SECURITY.md), [licença BUSL 1.1](LICENSE) e [componentes de terceiros](NOTICE)
 
 O manifesto de distribuição confere a integridade dos arquivos publicados.
 Consulte a [arquitetura e os recursos da Konaet](COMPARISON.md) para acompanhar

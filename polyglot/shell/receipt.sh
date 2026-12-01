@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright 2026 Adilson Oliveira / 7dsol3. ISC license.
+# Copyright 2026 Adilson Oliveira / 7dsol3. BUSL-1.1, see LICENSE.
 # Shell entry point for the compiled C implementation. No eval, network or keys.
 set -eu
 if [ "$#" -ne 1 ] || [ ! -f "$1" ] || [ ! -x "$1" ]; then

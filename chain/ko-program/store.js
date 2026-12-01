@@ -4,7 +4,7 @@ const path = require('node:path');
 const { createHash, randomUUID } = require('node:crypto');
 const { validateContract, deployContract, callContract, KoProgramError } = require('./runtime');
 const { deploySignedContract, callSignedContract } = require('./auth');
-const { envelope: validateEnvelope } = require('./messages');
+const { envelope: validateEnvelope, isHybrid } = require('./messages');
 const RECORD_SCHEMA = 'konaet.ko-program-commit.v1';
 const MAX_FILE = 2097152;
 const MAX_RECORDS = 1024;
@@ -87,6 +87,8 @@ function recoverStore(input) {
   const authenticated = ['konaet.ko-program-authenticated-deployment.v1', 'konaet.ko-program-authenticated-deployment.v2'].includes(deployment.schema);
   if (!authenticated && !['konaet.ko-program-deployment.v1', 'konaet.ko-program-deployment.v2'].includes(deployment.schema)) fail('KO_STORE_INVALID', 'Unknown deployment record.');
   const artifact = validateContract(deployment.schema.endsWith('.v2') ? deployment.artifact : read(path.join(absolute, 'program.json')));
+  // A deployment signed with Ed25519 + ML-DSA-65 pins that policy for every later call.
+  const hybrid = authenticated && isHybrid(deployment.options);
   let state = (authenticated ? deploySignedContract(artifact, deployment.options) : deployContract(artifact, deployment.options)).state;
   if (JSON.stringify(state) !== JSON.stringify(deployment.state)) fail('KO_STORE_GENESIS_MISMATCH', 'Deployment state differs from recomputed state.');
   const records = fs.readdirSync(absolute).filter(name => /^[0-9]{20}\.json$/.test(name)).sort();
@@ -96,19 +98,21 @@ function recoverStore(input) {
     if (file !== `${String(index + 1).padStart(20, '0')}.json`) fail('KO_STORE_HISTORY_GAP', 'Store history is not contiguous.');
     const record = read(path.join(absolute, file));
     if (record.schema !== RECORD_SCHEMA || record.recordHash !== hash({ schema: record.schema, request: record.request, receipt: record.receipt })) fail('KO_STORE_RECORD_CORRUPT', 'Commit checksum mismatch.');
+    if (hybrid && !isHybrid(record.request)) fail('KO_SIGNATURE_POLICY', 'A hybrid deployment history contains a classical-only call.');
     const receipt = authenticated ? callSignedContract(artifact, state, record.request) : callContract(artifact, state, record.request);
     if (receipt.readOnly || JSON.stringify(receipt) !== JSON.stringify(record.receipt)) fail('KO_STORE_REPLAY_MISMATCH', 'Stored transition differs from replay.');
     recoveryGas += receipt.gasUsed;
     if (recoveryGas > 10000000) fail('KO_STORE_RECOVERY_LIMIT', 'Recovery work exceeds this store profile limit.');
     state = receipt.state; receipts.push(receipt);
   }
-  return { artifact, state, receipts, authenticated, committedCalls: records.length, recoveryGas };
+  return { artifact, state, receipts, authenticated, ...(hybrid ? { signaturePolicy: 'hybrid' } : {}), committedCalls: records.length, recoveryGas };
 }
 function callStore(input, request, requireSigned = false) {
   const absolute = directory(input), restored = recoverStore(absolute);
   if (requireSigned && !restored.authenticated) fail('KO_STORE_AUTH_REQUIRED', 'Authenticated deployment required.');
   // A signed deployment never accepts a caller-supplied address as authority.
   const canonical = restored.authenticated ? validateEnvelope(request) : request;
+  if (restored.signaturePolicy === 'hybrid' && !isHybrid(canonical)) fail('KO_SIGNATURE_POLICY', 'This deployment accepts only hybrid Ed25519 + ML-DSA-65 calls.');
   const receipt = restored.authenticated ? callSignedContract(restored.artifact, restored.state, canonical) : callContract(restored.artifact, restored.state, canonical);
   if (receipt.readOnly) return receipt;
   if (restored.committedCalls >= MAX_RECORDS || restored.recoveryGas + receipt.gasUsed > 10000000) fail('KO_STORE_HISTORY_LIMIT', 'Store history limit reached.');

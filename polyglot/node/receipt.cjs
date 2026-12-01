@@ -1,5 +1,5 @@
 'use strict';
-// Copyright 2026 Adilson Oliveira / 7dsol3. ISC license.
+// Copyright 2026 Adilson Oliveira / 7dsol3. BUSL-1.1, see LICENSE.
 const crypto = require('node:crypto');
 function processFrame(frame) {
   if (!Buffer.isBuffer(frame) || frame.length > 32900) throw Error('INPUT_INVALID');

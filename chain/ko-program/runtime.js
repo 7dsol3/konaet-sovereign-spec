@@ -7,7 +7,7 @@ const STATE_SCHEMA = 'konaet.ko-program-state.v1';
 const MAX_U128 = (1n << 128n) - 1n;
 const MAX_REVISION = (1n << 64n) - 1n;
 const TYPES = new Set(['u128', 'bool', 'address']);
-const RESERVED = new Set(['caller', 'network', 'true', 'false', 'runtime', 'storage', 'mapping', 'event',
+const RESERVED = new Set(['caller', 'network', 'self', 'send', 'true', 'false', 'runtime', 'storage', 'mapping', 'event',
   'fn', 'view', 'internal', 'let', 'set', 'if', 'else', 'repeat', 'require', 'emit', 'return', 'end', 'contract',
   'u128', 'bool', 'address', 'void', ...Object.getOwnPropertyNames(Object.prototype)]);
 const compiled = new WeakSet();
@@ -53,6 +53,19 @@ function typed(value, type) {
   need(type === 'bool' && typeof value === 'boolean', 'KO_TYPE_ERROR', 'Boolean value required.'); return value;
 }
 function encode(value) { return typeof value === 'bigint' ? value.toString() : value; }
+// A contract address is derived from its identity in a domain separate from
+// account keys. Messages from a contract carry this address as their caller.
+function contractAddress(contractId) {
+  need(typeof contractId === 'string' && /^[0-9a-f]{64}$/.test(contractId), 'KO_CONTRACT_ID_INVALID', 'Canonical contract id required.');
+  const digest = hash('KONAET_KO_CONTRACT_ADDRESS_V1\n' + contractId).slice(0, 40), alphabet = 'abcdefghijklmnopqrstuvwxyz234567';
+  let bits = 0, value = 0, output = '';
+  for (let index = 0; index < digest.length; index += 2) {
+    value = (value << 8) | parseInt(digest.slice(index, index + 2), 16); bits += 8;
+    while (bits >= 5) { output += alphabet[(value >>> (bits - 5)) & 31]; bits -= 5; }
+    value &= (1 << bits) - 1;
+  }
+  return 'v7' + output;
+}
 function defaultValue(type) { return type === 'u128' ? 0n : type === 'bool' ? false : 'v7' + 'a'.repeat(32); }
 
 function tokenize(source) {
@@ -126,6 +139,12 @@ function parse(source) {
         const id = name(); take('('); const args = [];
         if (peek() !== ')') { do { args.push(expression()); need(args.length <= 16, 'KO_SOURCE_LIMIT', 'Too many event fields.'); } while (maybe(',')); }
         take(')'); take(';'); statement = { kind, name: id, args };
+      } else if (kind === 'send') {
+        const target = expression(); take('->'); const method = take();
+        need(/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(method) && !RESERVED.has(method), 'KO_NAME_INVALID', `Invalid message method ${method}.`);
+        take('('); const args = [];
+        if (peek() !== ')') { do { args.push(expression()); need(args.length <= 16, 'KO_SOURCE_LIMIT', 'Too many message arguments.'); } while (maybe(',')); }
+        take(')'); take(';'); statement = { kind, target, method, args };
       } else if (kind === 'if') {
         const condition = expression(); const yes = block(nesting + 1), no = maybe('else') ? block(nesting + 1) : [];
         statement = { kind, condition, yes, no };
@@ -164,7 +183,7 @@ function check(program) {
   function expr(item, locals, current = null, initial = false) {
     if (item.kind === 'literal') return item.type;
     if (item.kind === 'name') {
-      if (item.name === 'caller') return 'address'; if (item.name === 'network') return 'u128';
+      if (item.name === 'caller' || item.name === 'self') return 'address'; if (item.name === 'network') return 'u128';
       if (locals.has(item.name)) return locals.get(item.name);
       need(!initial && storage.has(item.name), 'KO_UNKNOWN_NAME', `Unknown value ${item.name}.`); return storage.get(item.name).type;
     }
@@ -207,6 +226,9 @@ function check(program) {
         statement.args.forEach((value, index) => need(expr(value, locals, fn.name) === event.fields[index].type, 'KO_TYPE_ERROR', 'Event field type mismatch.')); effects.set(fn.name, true);
       } else if (statement.kind === 'return') {
         const result = statement.value ? expr(statement.value, locals, fn.name) : 'void'; need(result === fn.returns, 'KO_TYPE_ERROR', 'Return type mismatch.');
+      } else if (statement.kind === 'send') {
+        need(expr(statement.target, locals, fn.name) === 'address', 'KO_TYPE_ERROR', 'Message target must be an address.');
+        statement.args.forEach(value => expr(value, locals, fn.name)); effects.set(fn.name, true);
       }
     }
   }
@@ -270,12 +292,16 @@ function machine(artifact, fields, caller, gasLimit = 10000) {
   const program = artifact.program, storage = new Map(program.storage.map(field => [field.name, typed(fields.storage[field.name], field.type)]));
   const maps = new Map(program.mappings.map(field => [field.name, new Map(fields.mappings[field.name].map(row => [row.key, typed(row.value, field.type)]))]));
   const mapDefinitions = new Map(program.mappings.map(field => [field.name, field])), functions = new Map(program.functions.map(fn => [fn.name, fn]));
-  const events = []; let gasUsed = 0, callDepth = 0;
+  const events = [], outbox = []; let gasUsed = 0, callDepth = 0, selfAddress = null;
   function charge(amount = 1) { gasUsed += amount; need(gasUsed <= gasLimit, 'KO_OUT_OF_GAS', 'Execution exceeded gas budget.'); }
   function evalExpr(item, locals) {
     charge();
     if (item.kind === 'literal') return typed(item.value, item.type);
-    if (item.kind === 'name') { if (item.name === 'caller') return caller; if (item.name === 'network') return BigInt(fields.networkId); return locals.has(item.name) ? locals.get(item.name) : storage.get(item.name); }
+    if (item.kind === 'name') {
+      if (item.name === 'caller') return caller; if (item.name === 'network') return BigInt(fields.networkId);
+      if (item.name === 'self') return selfAddress ??= contractAddress(fields.contractId);
+      return locals.has(item.name) ? locals.get(item.name) : storage.get(item.name);
+    }
     if (item.kind === 'map') { charge(4); const key = encode(evalExpr(item.key, locals)); return maps.get(item.name).get(key) ?? defaultValue(mapDefinitions.get(item.name).type); }
     if (item.kind === 'call') return invoke(functions.get(item.name), item.args.map(arg => evalExpr(arg, locals)));
     if (item.kind === 'not') return !evalExpr(item.value, locals);
@@ -307,6 +333,11 @@ function machine(artifact, fields, caller, gasLimit = 10000) {
       else if (statement.kind === 'emit') {
         charge(10); need(events.length < 128, 'KO_EVENT_LIMIT', 'Too many emitted events.');
         events.push({ name: statement.name, values: statement.args.map(arg => encode(evalExpr(arg, locals))) });
+      } else if (statement.kind === 'send') {
+        // Messages are queued and delivered only after this call has finished:
+        // no other contract ever runs while this contract is mid-execution.
+        charge(20); need(outbox.length < 16, 'KO_MESSAGE_LIMIT', 'Too many messages in one call.');
+        outbox.push({ target: evalExpr(statement.target, locals), method: statement.method, args: statement.args.map(arg => encode(evalExpr(arg, locals))) });
       }
     }
     return null;
@@ -315,7 +346,7 @@ function machine(artifact, fields, caller, gasLimit = 10000) {
     charge(10); need(++callDepth <= 32, 'KO_CALL_DEPTH', 'Function call depth exceeded.');
     try { return block(fn.body, new Map(fn.args.map((arg, index) => [arg.name, args[index]])))?.value ?? null; } finally { callDepth--; }
   }
-  return { evalExpr, invoke, events, get gasUsed() { return gasUsed; }, snapshot() {
+  return { evalExpr, invoke, events, outbox, get gasUsed() { return gasUsed; }, snapshot() {
     return { storage: Object.fromEntries(program.storage.map(field => [field.name, encode(storage.get(field.name))])),
       mappings: Object.fromEntries(program.mappings.map(field => [field.name, [...maps.get(field.name)].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, value]) => ({ key, value: encode(value) }))])) };
   } };
@@ -344,11 +375,65 @@ function callContract(input, stateInput, options) {
   need(call.expectedRevision === fields.revision, 'KO_STALE_STATE', 'Expected revision does not match current state.');
   const args = call.args.map((value, index) => typed(value, fn.args[index].type));
   const vm = machine(artifact, fields, caller, call.gasLimit), result = vm.invoke(fn, args);
+  need(vm.outbox.length === 0, 'KO_MESSAGES_UNSUPPORTED', 'This call sends contract messages; run it with executeTransaction.');
   const nextRevision = BigInt(fields.revision) + (fn.view ? 0n : 1n); need(nextRevision <= MAX_REVISION, 'KO_OVERFLOW', 'State revision overflow.');
   const state = seal({ ...fields, revision: nextRevision.toString(), ...vm.snapshot() });
   return freeze({ accepted: true, profile: PROFILE, method: fn.name, readOnly: fn.view, result: encode(result),
     gasUsed: vm.gasUsed, events: vm.events, previousRoot: stateInput.stateRoot, state });
 }
 
+function usesMessages(input) {
+  const walk = statements => statements.some(item => item.kind === 'send' || (item.kind === 'if' && (walk(item.yes) || walk(item.no))) || (item.kind === 'repeat' && walk(item.body)));
+  return policy(input).program.functions.some(fn => walk(fn.body));
+}
+// Executes one external call and the contract messages it causes. Delivery is
+// first-in first-out and run-to-completion; every message targets a contract
+// in the supplied world. Any failure discards every state change and event.
+function executeTransaction(contracts, options) {
+  need(Array.isArray(contracts) && contracts.length >= 1 && contracts.length <= 128, 'KO_WORLD_INVALID', 'From 1 to 128 contracts are required.');
+  const world = new Map(); let networkId = null;
+  for (const entry of contracts) {
+    need(entry && typeof entry === 'object' && Object.keys(entry).sort().join(',') === 'artifact,state', 'KO_WORLD_INVALID', 'Each contract needs artifact and state.');
+    const artifact = policy(entry.artifact), fields = validateState(artifact, entry.state), address = contractAddress(fields.contractId);
+    need(!world.has(address) && (networkId === null || networkId === fields.networkId), 'KO_WORLD_INVALID', 'Contracts must be distinct and share one network.');
+    networkId = fields.networkId; world.set(address, { artifact, fields, touched: false });
+  }
+  const call = plain(options);
+  need(call && typeof call === 'object' && !Array.isArray(call)
+    && Object.keys(call).every(key => ['caller', 'contract', 'method', 'args', 'expectedRevision', 'gasLimit'].includes(key)), 'KO_CALL_INVALID', 'Invalid transaction options.');
+  const caller = address(call.caller), entryAddress = address(call.contract), entry = world.get(entryAddress);
+  need(entry, 'KO_CONTRACT_UNKNOWN', 'The called contract is not in the transaction world.');
+  need(call.expectedRevision === entry.fields.revision, 'KO_STALE_STATE', 'Expected revision does not match current state.');
+  const gasLimit = call.gasLimit ?? 10000;
+  need(Number.isSafeInteger(gasLimit) && gasLimit >= 1 && gasLimit <= 1000000, 'KO_GAS_INVALID', 'Gas limit must be from 1 to 1000000.');
+  const queue = [{ target: entryAddress, caller, method: call.method, args: call.args, depth: 0 }], receipts = [];
+  let gasUsed = 0, delivered = 0;
+  while (queue.length) {
+    const message = queue.shift(), target = world.get(message.target);
+    need(target, 'KO_CONTRACT_UNKNOWN', 'Message targets an address without a contract.');
+    const fn = target.artifact.program.functions.find(item => item.name === message.method);
+    need(fn && !fn.internal, 'KO_ENTRYPOINT_INVALID', 'Public entrypoint required.');
+    need(message.depth === 0 || !fn.view, 'KO_ENTRYPOINT_INVALID', 'Messages must target state-changing functions.');
+    need(Array.isArray(message.args) && message.args.length === fn.args.length, 'KO_ARGUMENTS_INVALID', 'Argument count mismatch.');
+    const args = message.args.map((value, index) => typed(value, fn.args[index].type));
+    need(gasLimit - gasUsed >= 1, 'KO_OUT_OF_GAS', 'Execution exceeded gas budget.');
+    const vm = machine(target.artifact, target.fields, message.caller, gasLimit - gasUsed), result = vm.invoke(fn, args);
+    gasUsed += vm.gasUsed;
+    if (fn.view) return freeze({ accepted: true, profile: PROFILE, readOnly: true, method: fn.name, result: encode(result), gasUsed, receipts: [], states: [] });
+    const revision = BigInt(target.fields.revision) + 1n; need(revision <= MAX_REVISION, 'KO_OVERFLOW', 'State revision overflow.');
+    target.fields = { ...target.fields, revision: revision.toString(), ...vm.snapshot() }; target.touched = true;
+    receipts.push({ contract: message.target, contractId: target.fields.contractId, caller: message.caller, method: fn.name,
+      result: encode(result), gasUsed: vm.gasUsed, events: vm.events, depth: message.depth });
+    for (const out of vm.outbox) {
+      need(message.depth < 4, 'KO_MESSAGE_DEPTH', 'Message chain exceeds depth 4.');
+      need(++delivered <= 32, 'KO_MESSAGE_LIMIT', 'Transaction exceeds 32 contract messages.');
+      queue.push({ target: out.target, caller: message.target, method: out.method, args: out.args, depth: message.depth + 1 });
+    }
+  }
+  const states = [...world.values()].filter(item => item.touched).map(item => seal(item.fields));
+  return freeze({ accepted: true, profile: PROFILE, readOnly: false, gasUsed, receipts, states });
+}
+
 function validateContractState(input, state) { return seal(validateState(policy(input), state)); }
-module.exports = Object.freeze({ PROFILE, SCHEMA, STATE_SCHEMA, KoProgramError, compileContract, validateContract, validateContractState, deployContract, callContract });
+module.exports = Object.freeze({ PROFILE, SCHEMA, STATE_SCHEMA, KoProgramError, compileContract, validateContract, validateContractState, deployContract, callContract,
+  contractAddress, usesMessages, executeTransaction });

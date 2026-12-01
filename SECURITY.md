@@ -73,4 +73,20 @@ Abra uma issue com versão, entradas de teste, passos e resultado esperado.
 Para vulnerabilidades sensíveis, utilize os advisories privados do repositório
 quando disponíveis. Não publique seeds, credenciais ou dados reais.
 
-Artefatos suportados nesta edição: nós, runtime, console, gateway e documentação 1.8.1.
+Componentes, propriedades esperadas, reprodução e severidades para auditoria
+externa estão em [AUDIT-SCOPE.md](AUDIT-SCOPE.md). Os ataques conhecidos já
+cobertos por testes estão em [KO-SECURITY-BENCHMARK.md](KO-SECURITY-BENCHMARK.md).
+
+## Contratos 1.10
+
+Envelopes híbridos verificam Ed25519 e ML-DSA-65 com a implementação nativa
+do Node.js 24. O endereço híbrido usa domínio próprio, e um journal implantado
+com assinatura híbrida recusa chamadas só Ed25519. Mensagens entre contratos
+são entregues depois da chamada que as enviou; qualquer falha desfaz todos os
+contratos da transação. Os perfis de consenso v7 e v8 recusam os dois recursos.
+
+O comando `ko online` não tem endereço padrão: ele só contata o serviço HTTPS
+definido pelo operador em `KONAET_KO_ENDPOINT`. A página de regras do
+navegador executa sem servidor.
+
+Artefatos suportados nesta edição: nós, runtime, console, gateway e documentação 1.10.0.

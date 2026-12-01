@@ -35,14 +35,15 @@ No pacote Windows, `Verificar-Pacote.bat` confere os arquivos distribuídos
 com o Node portátil incluído. As chaves da demonstração são geradas somente
 na primeira execução do console.
 
-## Executar o serviço online
+## Executar as regras no navegador
 
-[Abrir o console nativo](https://konaet-ko-runtime.alkalipixie.chatgpt.site).
+[Abrir as Regras .ko](https://7dsol3.github.io/konaet-sovereign-spec/regras.html).
 
-O endpoint `/api/runtime` fornece fonte, perfil e hashes do motor. O endpoint
-`/api/ko` compila e executa o contexto enviado. O resultado identifica regras
-aprovadas, a regra que recusou uma entrada e as regras posteriores ainda não
-executadas. [Formato da API e comandos](KO-RUNTIME.md).
+A página compila e executa políticas `KONAET_KO_ASSERT_V1` com o mesmo
+interpretador do Node, gerado por `tools/build-program-browser.mjs` e conferido
+pelos testes. Nenhum fonte ou contexto é enviado a servidor. O registro de
+30/10/2026 em `evidence/ko-runtime.json` descreve o serviço hospedado usado
+naquela revisão. [Formato e comandos](KO-RUNTIME.md).
 
 ## Registros versionados
 

@@ -1,4 +1,4 @@
-"""Konaet commitment frame v1. ISC; Copyright 2026 Adilson Oliveira / 7dsol3."""
+"""Konaet commitment frame v1. BUSL-1.1, see LICENSE; Copyright 2026 Adilson Oliveira / 7dsol3."""
 import hashlib
 import hmac
 import json
