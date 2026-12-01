@@ -1,6 +1,6 @@
 {
   "name": "konaet-sovereign-spec",
-  "version": "1.10.2",
+  "version": "1.10.3",
   "description": "Konaet Native Chain: executable VLOCK7SIN nodes, .ko runtime and portable console",
   "private": true,
   "type": "module",

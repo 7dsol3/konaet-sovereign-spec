@@ -234,6 +234,7 @@ export const ALLOWED_FILES = Object.freeze([
   "docs/autoria.css",
   "docs/autoria/autoria-20261201-043932Z.txt.ots",
   "docs/autoria/registro-konaet.json",
+  "docs/autoria/registro-konaet.json.ots",
   "docs/autoria-registro.mjs",
   "tests/autoria-ots.test.mjs",
   "tests/autoria-registro.test.mjs",
