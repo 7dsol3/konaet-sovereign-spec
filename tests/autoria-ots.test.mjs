@@ -19,6 +19,22 @@ test('o comprovante de autoria leva o hash do manifesto às raízes Merkle dos b
   for (const anchor of anchors) assert.equal(expectedMerkleRoot(anchor), BLOCKS[anchor.height]);
 });
 
+test('o registro nativo está ancorado no Bitcoin nos blocos 978352, 978353 e 978363', async () => {
+  const registro = new Uint8Array(fs.readFileSync(new URL('../docs/autoria/registro-konaet.json', import.meta.url)));
+  const proof = await readProof(new Uint8Array(fs.readFileSync(new URL('../docs/autoria/registro-konaet.json.ots', import.meta.url))));
+  assert.equal(proof.fileDigest, await sha256Hex(registro));
+  assert.equal(proof.fileDigest, 'dbcae20b87c49446c6bff15b771e270029ed503357a744d28dc1bc49de6da0db');
+  const raizes = {
+    978352: '4d31e6fc9689159324eb91b8fe68ba3ce26d73d46e4d81a59a75cdbbe3d1426e',
+    978353: 'e2eda2c712b3e33051f65e96570583efca28cf4509fdfc39298a7610b03339f4',
+    978363: '569afed182df77d5a09efba237e630cf40e45d76e530ede1bd01fed77efe7b9c',
+  };
+  const anchors = proof.attestations.filter(item => item.kind === 'bitcoin');
+  assert.deepEqual(anchors.map(item => item.height).sort(), [978352, 978353, 978363]);
+  for (const anchor of anchors) assert.equal(expectedMerkleRoot(anchor), raizes[anchor.height]);
+  assert.equal(proof.attestations.filter(item => item.kind === 'pending').length, 0);
+});
+
 test('o verificador recusa comprovante alterado e mede arquivos com SHA-256', async () => {
   const bytes = new Uint8Array(fs.readFileSync(proofPath));
   const changed = Uint8Array.from(bytes); changed[40] ^= 1;

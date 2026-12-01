@@ -3,6 +3,7 @@ import { conferirRegistro } from './autoria-registro.mjs';
 
 const PROOF = 'autoria/autoria-20261201-043932Z.txt.ots';
 const REGISTRO = 'autoria/registro-konaet.json';
+const REGISTRO_OTS = 'autoria/registro-konaet.json.ots';
 const EXPLORERS = ['https://blockstream.info/api', 'https://mempool.space/api'];
 const $ = selector => document.querySelector(selector);
 const brasilia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'medium' });
@@ -96,23 +97,40 @@ async function verifyNative() {
   $('#native-title').textContent = 'Conferindo…';
   $('#native-message').textContent = 'Lendo o registro e refazendo as assinaturas.';
   try {
-    const [registroResponse, proofResponse] = await Promise.all([fetch(REGISTRO), fetch(PROOF)]);
-    if (!registroResponse.ok || !proofResponse.ok) throw Error('Não foi possível baixar o registro.');
-    const registro = await registroResponse.json();
+    const [registroResponse, proofResponse, anchorResponse] = await Promise.all([fetch(REGISTRO), fetch(PROOF), fetch(REGISTRO_OTS)]);
+    if (!registroResponse.ok || !proofResponse.ok || !anchorResponse.ok) throw Error('Não foi possível baixar o registro.');
+    const registroBytes = new Uint8Array(await registroResponse.arrayBuffer());
+    const registro = JSON.parse(new TextDecoder().decode(registroBytes));
     if (registro.autor?.enderecoV7 !== $('#native-author').textContent.trim() || registro.evento?.id !== $('#native-event').textContent.trim()) {
       throw Error('O registro baixado não é o desta página.');
     }
     const otsSha256 = await sha256Hex(new Uint8Array(await proofResponse.arrayBuffer()));
     const resultado = await conferirRegistro(registro, { manifestoSha256: $('#registered').textContent.trim(), otsSha256 });
     for (const passo of resultado.passos) nativeRow(passo.texto, passo.ok);
+    const registroSha256 = await sha256Hex(registroBytes);
+    let anchored = null;
+    try {
+      const anchorProof = await readProof(new Uint8Array(await anchorResponse.arrayBuffer()));
+      if (anchorProof.fileDigest !== registroSha256) throw Error('O comprovante do Bitcoin não é deste registro.');
+      const points = anchorProof.attestations.filter(item => item.kind === 'bitcoin').sort((a, b) => a.height - b.height);
+      if (!points.length) throw Error('O registro ainda não tem atestação no Bitcoin.');
+      for (const point of points) {
+        const found = await block(point.height);
+        if (found.merkleRoot !== expectedMerkleRoot(point)) throw Error(`O bloco ${point.height} não confere com o comprovante do registro.`);
+        anchored ??= { height: point.height, time: found.time, source: found.source };
+      }
+      if (String(anchored.height) !== $('#native-block').textContent.trim()) throw Error('O primeiro bloco do comprovante não é o desta página.');
+      nativeRow(`Ancorado no Bitcoin: o registro já existia no bloco ${anchored.height} (${brasilia.format(new Date(anchored.time * 1000))}); ${points.length} de ${points.length} blocos conferidos (${anchored.source}).`, true);
+    } catch (error) { anchored = null; nativeRow(error.message, false); }
     $('#native-detail').textContent = JSON.stringify({
       autor: resultado.evento.remetente, cartorio: resultado.evento.destino, nota: resultado.evento.memo,
       evento: registro.evento.id, fechamento: registro.fechamento.sequencia, certificado: resultado.certificadoId,
       validadores: resultado.assinantes, genese: registro.rede.genesisId, sha256DoComprovante: otsSha256,
+      sha256DoRegistro: registroSha256, blocoBitcoin: anchored?.height ?? null,
     }, null, 2);
-    if (!resultado.ok) throw Error('Um passo do registro não confere. Veja a lista abaixo.');
+    if (!resultado.ok || !anchored) throw Error('Um passo do registro não confere. Veja a lista abaixo.');
     $('#native-title').textContent = 'Confirmado na rede Konaet';
-    $('#native-message').textContent = `A chave do endereço ${resultado.evento.remetente.slice(0, 9)}… assinou a autoria, e ${resultado.assinantes.length} de ${registro.rede.validadores.length} validadores certificaram o fechamento ${registro.fechamento.sequencia}. Cada passo foi refeito neste navegador.`;
+    $('#native-message').textContent = `A chave do endereço ${resultado.evento.remetente.slice(0, 9)}… assinou a autoria, ${resultado.assinantes.length} de ${registro.rede.validadores.length} validadores certificaram o fechamento ${registro.fechamento.sequencia} e o registro está ancorado no bloco ${anchored.height} do Bitcoin. Cada passo foi refeito neste navegador.`;
   } catch (error) {
     panel.dataset.state = 'error';
     $('#native-title').textContent = 'Não foi possível confirmar';

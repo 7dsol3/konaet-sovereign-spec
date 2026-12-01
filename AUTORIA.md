@@ -49,10 +49,14 @@ do autor, enviado ao cartório Konaet e certificado pelos validadores.
 | Evento | `6674348537f395d29086e98954d5090549881c7cbb5c10603619466686cf2eea` |
 | Fechamento | 4, certificado por 3 de 4 validadores (gênese `e9c142e0…463c`) |
 | Gravado em | 2026-12-01 14:24:45 UTC (11:24:45 em Brasília) |
-| Registro | [registro-konaet.json](docs/autoria/registro-konaet.json) |
+| No Bitcoin | blocos 978352, 978353 e 978363; o primeiro às 16:28:51 UTC (13:28 em Brasília) |
+| Registro | [registro-konaet.json](docs/autoria/registro-konaet.json) e o comprovante [registro-konaet.json.ots](docs/autoria/registro-konaet.json.ots) |
 
 A nota cita o SHA-256 do manifesto, o SHA-256 do comprovante `.ots` e os dois
-blocos. Por isso o registro nativo só pode ter sido gravado depois deles.
+blocos. Por isso o registro nativo só pode ter sido gravado depois deles. O
+próprio registro (`registro-konaet.json`, SHA-256 `dbcae20b…a0db`) também foi
+carimbado pelo OpenTimestamps e entrou no bloco 978352: a data dele também não
+depende de ninguém.
 
 Para conferir:
 
@@ -61,7 +65,8 @@ Para conferir:
    decodifica o evento, confere a assinatura Ed25519 do autor, calcula o
    endereço do autor e o do cartório, liga o evento ao fechamento 4 pela
    constelação e pela transição, e confere a assinatura de cada validador no
-   certificado. Usa só SHA3-256 e a criptografia do próprio navegador.
+   certificado. Usa só SHA3-256 e a criptografia do próprio navegador. Por
+   fim, lê o comprovante do registro e confere as raízes Merkle dos blocos.
 2. **Com o código dos nós:** o teste `tests/autoria-registro.test.mjs` passa o
    mesmo registro pelo verificador da página
    ([docs/autoria-registro.mjs](docs/autoria-registro.mjs)) e pelo código da

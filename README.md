@@ -15,7 +15,7 @@
 no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.10.2 · .ko Studio · Consenso v8**
+**Native Chain · Console 1.10.3 · .ko Studio · Consenso v8**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -294,7 +294,8 @@ resumidos em um manifesto de SHA-256 `137394d3…fef6`, carimbado pelo
 OpenTimestamps. O código e o manifesto não foram publicados.
 A mesma autoria está gravada na rede Konaet como **Autoria Konaet · @7dsolv**,
 assinada pela chave do endereço `v7mdybuppm663pjvr3voborwy26jqkrsvm` e
-certificada pelos validadores no fechamento 4.
+certificada pelos validadores no fechamento 4. O próprio registro também está
+ancorado no bloco 978352 do Bitcoin.
 [Conferir no navegador](https://7dsol3.github.io/konaet-sovereign-spec/autoria.html)
 · [Comprovante e detalhes](AUTORIA.md)
 

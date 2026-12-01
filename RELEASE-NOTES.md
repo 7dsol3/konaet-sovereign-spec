@@ -1,3 +1,14 @@
+KONAET 1.10.3 / registro nativo ancorado no Bitcoin
+
+- O registro `docs/autoria/registro-konaet.json` foi carimbado pelo
+  OpenTimestamps e confirmado nos blocos 978352, 978353 e 978363 do Bitcoin
+  (o primeiro em 01/12/2026, 13:28 em Brasília). Comprovante em
+  `docs/autoria/registro-konaet.json.ots`.
+- A seção *04 / Rede Konaet* de `docs/autoria.html` ganha o passo "Ancorado no
+  Bitcoin": confere que o comprovante é do registro publicado e que cada
+  bloco tem a raiz Merkle esperada.
+- Teste novo em `tests/autoria-ots.test.mjs`.
+
 KONAET 1.10.2 / Autoria Konaet gravada na rede Konaet
 
 - Registro nativo **Autoria Konaet · @7dsolv** no fechamento 4 da rede Konaet:
