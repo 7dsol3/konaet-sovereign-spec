@@ -3,7 +3,7 @@
 <div align="center">
   <img src="assets/konaet-native-cover.svg" width="100%" alt="Konaet Soberana — tecnologia com identidade própria">
 
-  <p><a href="ECOSYSTEM.md">Ecossistema Konaet</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/">.ko Studio</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/regras.html">Regras .ko</a> · <a href="KO-PROGRAM.md">Criar contratos</a> · <a href="https://wa.me/message/43CXZJ7NW2FPDO">Projetos e parcerias</a></p>
+  <p><a href="ECOSYSTEM.md">Ecossistema Konaet</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/">.ko Studio</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/regras.html">Regras .ko</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/autoria.html">Autoria no Bitcoin</a> · <a href="KO-PROGRAM.md">Criar contratos</a> · <a href="https://wa.me/message/43CXZJ7NW2FPDO">Projetos e parcerias</a></p>
 </div>
 
 # Konaet Soberana
@@ -15,7 +15,7 @@
 no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.10.0 · .ko Studio · Consenso v8**
+**Native Chain · Console 1.10.1 · .ko Studio · Consenso v8**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -285,6 +285,15 @@ npm run ko -- online runtime/SindraRuntime.ko examples/ko-transfer-context.json
 
 O comando `online` executa na API pública e confere o hash do programa
 retornado. [Formato, contexto e comandos](KO-RUNTIME.md).
+
+## Autoria registrada no Bitcoin
+
+O código do ecossistema Konaet, de Adilson Oliveira, está registrado no
+Bitcoin desde o bloco 978283 (01/12/2026, 02:37 em Brasília): 183.592 arquivos
+resumidos em um manifesto de SHA-256 `137394d3…fef6`, carimbado pelo
+OpenTimestamps. O código e o manifesto não foram publicados.
+[Conferir no navegador](https://7dsol3.github.io/konaet-sovereign-spec/autoria.html)
+· [Comprovante e detalhes](AUTORIA.md)
 
 ## Licença e uso comercial
 

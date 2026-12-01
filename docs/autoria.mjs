@@ -1,0 +1,86 @@
+import { readProof, expectedMerkleRoot, sha256Hex } from './autoria-ots.mjs';
+
+const PROOF = 'autoria/autoria-20261201-043932Z.txt.ots';
+const EXPLORERS = ['https://blockstream.info/api', 'https://mempool.space/api'];
+const $ = selector => document.querySelector(selector);
+const brasilia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'medium' });
+const brasiliaCurto = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+let proof = null;
+
+function show(title, message, failed = false) {
+  $('#result-title').textContent = title; $('#message').textContent = message;
+  $('.receipt-panel').dataset.state = failed ? 'error' : 'ok';
+}
+
+async function block(height) {
+  let last = null;
+  for (const base of EXPLORERS) {
+    try {
+      const hashResponse = await fetch(`${base}/block-height/${height}`);
+      if (!hashResponse.ok) throw Error(`${base} respondeu ${hashResponse.status}`);
+      const hash = (await hashResponse.text()).trim();
+      if (!/^[0-9a-f]{64}$/.test(hash)) throw Error('hash de bloco inválido');
+      const blockResponse = await fetch(`${base}/block/${hash}`);
+      if (!blockResponse.ok) throw Error(`${base} respondeu ${blockResponse.status}`);
+      const data = await blockResponse.json();
+      return { hash, merkleRoot: String(data.merkle_root), time: Number(data.timestamp), source: new URL(base).host };
+    } catch (error) { last = error; }
+  }
+  throw Error('Os exploradores de blocos (blockstream.info e mempool.space) não responderam. Tente de novo em instantes ou confira no OpenTimestamps.', { cause: last });
+}
+
+function row(text, ok) {
+  const item = document.createElement('li');
+  item.dataset.state = ok ? 'ok' : 'error';
+  item.textContent = text;
+  $('#blocks').append(item);
+}
+
+async function verify() {
+  $('#verify').disabled = true; $('#blocks').replaceChildren();
+  show('Conferindo…', 'Lendo o comprovante e consultando os blocos.');
+  try {
+    const response = await fetch(PROOF);
+    if (!response.ok) throw Error('Não foi possível baixar o comprovante.');
+    proof = await readProof(new Uint8Array(await response.arrayBuffer()));
+    if (proof.fileDigest !== $('#registered').textContent.trim()) throw Error('O comprovante não é do hash registrado nesta página.');
+    const anchors = proof.attestations.filter(item => item.kind === 'bitcoin').sort((a, b) => a.height - b.height);
+    if (!anchors.length) throw Error('O comprovante ainda não tem atestação no Bitcoin.');
+    const path = [];
+    let confirmed = 0, first = null;
+    for (const anchor of anchors) {
+      const expected = expectedMerkleRoot(anchor);
+      const found = await block(anchor.height);
+      const ok = found.merkleRoot === expected;
+      if (ok) { confirmed++; first ??= { height: anchor.height, time: found.time }; }
+      row(`Bloco ${anchor.height} · ${brasilia.format(new Date(found.time * 1000))} · raiz Merkle ${ok ? 'confere' : 'NÃO confere'} (${found.source})`, ok);
+      path.push({ bloco: anchor.height, hashDoBloco: found.hash, raizCalculada: expected, raizNoBlockchain: found.merkleRoot, fonte: found.source });
+    }
+    $('#checked').textContent = `${confirmed} de ${anchors.length}`;
+    $('#detail').textContent = JSON.stringify({ sha256DoManifesto: proof.fileDigest, blocos: path,
+      calendariosPendentes: proof.attestations.filter(item => item.kind === 'pending').map(item => item.uri) }, null, 2);
+    if (!first || confirmed !== anchors.length) throw Error('Um bloco não confere com o comprovante.');
+    $('#first').textContent = String(first.height);
+    $('#when').textContent = brasiliaCurto.format(new Date(first.time * 1000));
+    show('Confirmado no Bitcoin', `O manifesto ${proof.fileDigest.slice(0, 16)}… já existia no bloco ${first.height}. Cada passo do comprovante foi refeito neste navegador e chegou à raiz Merkle registrada no bloco.`);
+  } catch (error) {
+    show('Não foi possível confirmar', error.message, true);
+  } finally { $('#verify').disabled = false; }
+}
+
+async function compare(event) {
+  const file = event.target.files?.[0];
+  const out = $('#file-result');
+  if (!file) { out.textContent = ''; return; }
+  out.dataset.state = ''; out.textContent = 'Calculando o SHA-256…';
+  try {
+    const digest = await sha256Hex(new Uint8Array(await file.arrayBuffer()));
+    const ok = digest === $('#registered').textContent.trim();
+    out.dataset.state = ok ? 'ok' : 'error';
+    out.textContent = ok ? 'Este é o manifesto registrado no Bitcoin.' : `Arquivo diferente do registrado (SHA-256 ${digest.slice(0, 16)}…).`;
+  } catch (error) { out.dataset.state = 'error'; out.textContent = 'Não foi possível ler o arquivo: ' + error.message; }
+}
+
+$('#verify').addEventListener('click', verify);
+$('#file').addEventListener('change', compare);
+verify();
