@@ -1,3 +1,14 @@
+KONAET 1.10.1 / autoria registrada no Bitcoin
+
+- Autoria do ecossistema Konaet registrada no Bitcoin pelo OpenTimestamps:
+  manifesto de 183.592 arquivos com SHA-256 `137394d3…fef6`, atestado nos
+  blocos 978283 e 978298. Código e manifesto não publicados. Ver `AUTORIA.md`.
+- Página `docs/autoria.html`: lê o comprovante `.ots`, refaz cada passo no
+  navegador e compara com a raiz Merkle do bloco em blockstream.info ou
+  mempool.space; também compara um arquivo local com o hash registrado.
+- Verificador sem dependências em `docs/autoria-ots.mjs`, coberto por
+  `tests/autoria-ots.test.mjs`.
+
 KONAET 1.10.0 / ataques conhecidos, KNP-002 e contratos pós-quânticos
 =====================================================================
 
