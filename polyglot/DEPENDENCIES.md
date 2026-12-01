@@ -1,7 +1,7 @@
 # Dependências e atribuições
 
-O código de integração deste kit mantém a [licença ISC](../LICENSE) e a
-atribuição Adilson Oliveira / 7dsol3. Isso não atribui à Konaet autoria
+O código de integração deste kit segue a [licença do projeto](../LICENSE),
+BUSL 1.1 a partir da 1.10, com a atribuição Adilson Oliveira / 7dsol3. Isso não atribui à Konaet autoria
 sobre SHA-256, os compiladores ou as bibliotecas utilizadas.
 
 | Componente externo | Uso | Origem e licença |

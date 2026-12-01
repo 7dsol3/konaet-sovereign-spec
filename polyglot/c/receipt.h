@@ -1,4 +1,4 @@
-/* Copyright 2026 Adilson Oliveira / 7dsol3. ISC license. */
+/* Copyright 2026 Adilson Oliveira / 7dsol3. BUSL-1.1, see LICENSE. */
 #ifndef KONAET_RECEIPT_H
 #define KONAET_RECEIPT_H
 #include <stddef.h>

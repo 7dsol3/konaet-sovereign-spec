@@ -1,0 +1,20 @@
+KONAET Sovereign Specification
+Copyright (c) 2026 Adilson Oliveira (7dsol3)
+
+From version 1.10.0 this repository is distributed under the Business Source
+License 1.1 (see LICENSE). Versions up to and including 1.9 remain under the
+ISC license with which they were distributed.
+
+Third-party components included in this repository keep their own licenses:
+
+- docs/vendor/hashes: noble-hashes, MIT License, Copyright (c) 2022 Paul
+  Miller. License text in docs/vendor/hashes/LICENSE.
+- vendor/ws: ws, MIT License, Copyright (c) 2011 Einar Otto Stangvik,
+  (c) 2013 Arnout Kazemier and contributors, (c) 2016 Luigi Pinca and
+  contributors. License text in vendor/ws/LICENSE.
+- polyglot: the clients use OpenSSL, RustCrypto sha2 and standard libraries
+  under their own licenses, as listed in polyglot/DEPENDENCIES.md.
+
+SHA-256, SHA-3, Ed25519, ML-DSA, ML-KEM, secp256k1 and Bitcoin are not
+inventions of this project. The Business Source License applies to the
+Licensor's own work in this repository.

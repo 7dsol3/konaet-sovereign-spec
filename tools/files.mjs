@@ -226,6 +226,7 @@ export const ALLOWED_FILES = Object.freeze([
   "LEIA-ME.txt",
   "LICENSE",
   "NOMENCLATURE.md",
+  "NOTICE",
   "PROTOCOL.md",
   "README.md",
   "SECURITY.md",

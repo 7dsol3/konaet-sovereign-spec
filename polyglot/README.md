@@ -121,6 +121,7 @@ com gênese e contrato esperados, obtidos por canal confiável.
 Copiar um cliente ou iniciar uma rede própria não autoriza entrar na sua
 instância: a gênese e as identidades de validadores determinam quem pode
 votar, e o contrato confere o signatário autorizado a registrar. A chave
-privada do operador não faz parte deste kit. A licença ISC existente
-continua permitindo uso, cópia e modificação com suas condições de atribuição.
+privada do operador não faz parte deste kit. A partir da 1.10, a
+licença BUSL 1.1 permite ler, testar e verificar recibos; uso comercial em
+produção exige licença do autor. Versões até a 1.9 seguem sob ISC.
 Contributors é um registro de participações, não um mecanismo de permissão.

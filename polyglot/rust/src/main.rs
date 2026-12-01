@@ -1,4 +1,4 @@
-// Copyright 2026 Adilson Oliveira / 7dsol3. ISC license.
+// Copyright 2026 Adilson Oliveira / 7dsol3. BUSL-1.1, see LICENSE.
 use sha2::{Digest, Sha256};
 use std::io::{self, Read};
 

@@ -286,6 +286,25 @@ npm run ko -- online runtime/SindraRuntime.ko examples/ko-transfer-context.json
 O comando `online` executa na API pública e confere o hash do programa
 retornado. [Formato, contexto e comandos](KO-RUNTIME.md).
 
+## Licença e uso comercial
+
+A partir da 1.10.0, este repositório é distribuído sob a
+[Business Source License 1.1](LICENSE), de Adilson Oliveira (7dsol3).
+
+- **Livre, sem contrato:** ler, estudar, compilar, testar, avaliar,
+  conferir recibos, provas, assinaturas e vetores de conformidade, e fazer
+  pesquisa de segurança relatada conforme [SECURITY.md](SECURITY.md).
+- **Exige licença comercial do autor:** qualquer outro uso em produção,
+  inclusive operar rede, nó, validador ou runtime de contratos baseado neste
+  código, ou oferecê-lo dentro de produto ou serviço para terceiros.
+- Cada versão passa para a GPL 2.0 ou posterior na data de mudança indicada
+  em [LICENSE](LICENSE), no máximo quatro anos depois de publicada. A 1.10.0
+  muda em 01/12/2030. Versões até a 1.9 continuam sob ISC.
+- Componentes de terceiros mantêm suas licenças, listadas em [NOTICE](NOTICE).
+
+Contato para licenças e parcerias: [7dsol3](https://github.com/7dsol3) ou
+[Projetos e parcerias](https://wa.me/message/43CXZJ7NW2FPDO).
+
 ## Documentação
 
 - [Operação e separação entre demonstração e rede pública](DEPLOYMENT.md)
@@ -295,7 +314,7 @@ retornado. [Formato, contexto e comandos](KO-RUNTIME.md).
 - [Nomenclatura Konaet](NOMENCLATURE.md)
 - [Perfil de evento assinado](PROTOCOL.md)
 - [Testes, resultados e escopo](EVIDENCE.md)
-- [Segurança](SECURITY.md) e [licença ISC](LICENSE)
+- [Segurança](SECURITY.md), [licença BUSL 1.1](LICENSE) e [componentes de terceiros](NOTICE)
 
 O manifesto de distribuição confere a integridade dos arquivos publicados.
 Consulte a [arquitetura e os recursos da Konaet](COMPARISON.md) para acompanhar

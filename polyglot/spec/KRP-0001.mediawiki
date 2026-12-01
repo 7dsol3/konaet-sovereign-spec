@@ -4,7 +4,7 @@
   Author: Adilson Oliveira / 7dsol3
   Version: 1
   Type: Application interoperability
-  License: ISC
+  License: BUSL-1.1
 </pre>
 
 == Purpose ==
@@ -67,5 +67,6 @@ C and C++ checks additionally use address and undefined-behavior sanitizers.
 == Node membership ==
 Public code does not grant a validator identity. An existing network's
 genesis and its configured validator roster determine consensus membership.
-The registry owner controls write authorization. The ISC software license
-continues to apply to copying, use and modification of this distribution.
+The registry owner controls write authorization. From version 1.10.0 this
+distribution is licensed under the Business Source License 1.1; production
+use beyond verification and security research requires a commercial license.

@@ -2,7 +2,7 @@
 
 O núcleo C#/.NET 8, catálogo e vetores foram importados, sem alterações,
 do BTC Lab fornecido pelo mantenedor no workspace. [source-lock.json](source-lock.json)
-registra cada hash de origem. Aplica-se a [licença ISC do projeto](../LICENSE).
+registra cada hash de origem. Aplica-se a [licença do projeto](../LICENSE): BUSL 1.1 a partir da 1.10.
 Não se atribui a esta integração a invenção de secp256k1, SHA-256 ou Bitcoin.
 
 ## Executar no Windows

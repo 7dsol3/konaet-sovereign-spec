@@ -137,13 +137,18 @@
     },
     {
       "path": "LICENSE",
-      "bytes": 787,
-      "sha256": "156333f607f94313bdd53ac0fbb2bbd77289375c8b00f97c5ca360baa40d3449"
+      "bytes": 5044,
+      "sha256": "15328b42d3d8cf26a4003471318652afe58a5844a515d91fb6c24bbbc1f562cd"
     },
     {
       "path": "NOMENCLATURE.md",
       "bytes": 9055,
       "sha256": "3e51b58d536123414648da80c8030584d8629cac474960526451b9a53cc5877e"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 999,
+      "sha256": "7195df32e550fa4e847356dca748519a8b10b0231bb6677d9429fb4843f04e3a"
     },
     {
       "path": "PROTOCOL.md",
@@ -152,8 +157,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 16154,
-      "sha256": "bcd65eca810f7ea02bef9227f5788a05f2cd23c3efc250e1db3a66d38aa31959"
+      "bytes": 17231,
+      "sha256": "710d94e244451dd8378c2c58f05ef5d621455f768ff36c37e35c299d06095999"
     },
     {
       "path": "RECOVERY.md",
@@ -162,8 +167,8 @@
     },
     {
       "path": "RELEASE-NOTES.md",
-      "bytes": 4604,
-      "sha256": "9418d298241c5822d69a3568693bdd5f9c2f0d4cd697b9f57e6ea8371d553b6a"
+      "bytes": 4883,
+      "sha256": "993b8aa0f2de882bfe39679fe1a840d51cdf42a462798b2c77658cf63d53b7f8"
     },
     {
       "path": "REMOTE-VALIDATION.md",
@@ -247,8 +252,8 @@
     },
     {
       "path": "btc-lab/README.md",
-      "bytes": 4121,
-      "sha256": "1c1edc56112b0e339d8ea5c9cc42ab1e25033d43fe459de598022fa452a845f8"
+      "bytes": 4144,
+      "sha256": "02a0bf1b36fef28205a905571bbf5ac17f7e3b2fc525156b3fb3f21da327ebb5"
     },
     {
       "path": "btc-lab/Start-KonaetPuzzle.ps1",
@@ -487,8 +492,8 @@
     },
     {
       "path": "chain/vlock7sin-js/LICENSE",
-      "bytes": 750,
-      "sha256": "9bda45559c47328f33df0fa377cee49b7c8ef27f111383e25edded323ef1644c"
+      "bytes": 5044,
+      "sha256": "15328b42d3d8cf26a4003471318652afe58a5844a515d91fb6c24bbbc1f562cd"
     },
     {
       "path": "chain/vlock7sin-js/src/actum.js",
@@ -1142,23 +1147,23 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 841,
-      "sha256": "f46e5856ee546b31c6d41b187569938d09dd5c58569e025a0f97e15d44c5e7bd"
+      "bytes": 846,
+      "sha256": "c27aa9874526f70de7ba6119ef68dbef306b4ecb8198f443a72b425a6e3af4c3"
     },
     {
       "path": "package.json",
-      "bytes": 784,
-      "sha256": "24b745c896d7b606711a7169dc36080efcfce20795572700c85b896c6f693daf"
+      "bytes": 789,
+      "sha256": "304421a035928ef002425c24592327c65b273fe62e1ab560c3f4400b82103a6e"
     },
     {
       "path": "polyglot/DEPENDENCIES.md",
-      "bytes": 1425,
-      "sha256": "641ad5569ab4cab2401158f0451347a38e0a94b30d49f811c5dfe221eeaf4296"
+      "bytes": 1460,
+      "sha256": "bb1853f59cdac43fe18dfa4fb59146d231fe443b7134e529a1f8b1a513961d27"
     },
     {
       "path": "polyglot/README.md",
-      "bytes": 5715,
-      "sha256": "6ebb0beab970c87451e5bfd2f4d1d921d5d06f9da91ce9efbb820d714f9a3859"
+      "bytes": 5772,
+      "sha256": "6a9986c293929c5f2268fcf2eb21b1e9d115b9c9038f250497600ef85c26c136"
     },
     {
       "path": "polyglot/RESULTS.md",
@@ -1167,13 +1172,13 @@
     },
     {
       "path": "polyglot/c/receipt.c",
-      "bytes": 3681,
-      "sha256": "b95b8d82ba16a5d6f2341dd6eb0cddbbe95910eec09bd276049cd76ed3a098fe"
+      "bytes": 3691,
+      "sha256": "2b01e4c0690f760cc41a49a23ab820cac83c7953ab1b3112342971b5525c1e12"
     },
     {
       "path": "polyglot/c/receipt.h",
-      "bytes": 509,
-      "sha256": "8958f234a366c275b702f897fd905d0a3a0118913728848a4d91161c44489bf5"
+      "bytes": 519,
+      "sha256": "1b3509f49a3c616216cb51a8d89f55e3a881466d56a74756c82279b202ab3de1"
     },
     {
       "path": "polyglot/conformance.mjs",
@@ -1182,8 +1187,8 @@
     },
     {
       "path": "polyglot/cpp/receipt.cpp",
-      "bytes": 3837,
-      "sha256": "c942277d6b9319b2f7d36d8882982ab7ab73b9841a2cc1d750f4e3035275a8eb"
+      "bytes": 3847,
+      "sha256": "4c7f2c6756900757a0dae15c555f8251731bf044393d07eb590c98e9d352d1e5"
     },
     {
       "path": "polyglot/csharp/Konaet.Receipt.csproj",
@@ -1192,8 +1197,8 @@
     },
     {
       "path": "polyglot/csharp/Program.cs",
-      "bytes": 2143,
-      "sha256": "92c0fca89d4dbab5edb8c49b4679cb8ec5709ae6c8e9998bb9cc616d55e818d4"
+      "bytes": 2153,
+      "sha256": "0a3119234d034edf154ef8569ad82778e0f2f3f9f0d46fe34a46787e8a0b4782"
     },
     {
       "path": "polyglot/generate-vectors.mjs",
@@ -1202,8 +1207,8 @@
     },
     {
       "path": "polyglot/go/main.go",
-      "bytes": 1662,
-      "sha256": "3f0b49436f035217ef7b539de70a638f07dfddd8b1effd05b3c37b9f1a8fce03"
+      "bytes": 1672,
+      "sha256": "eaa13f70d01d8fba3b12dc82cbd1db5060ce995ff1523d22958ad41a43054463"
     },
     {
       "path": "polyglot/node/export-frame.cjs",
@@ -1212,18 +1217,18 @@
     },
     {
       "path": "polyglot/node/receipt.cjs",
-      "bytes": 1651,
-      "sha256": "4d5295e482e8abc93e59789e21c7221c273b3c218fdf0a84079365ab35d7449b"
+      "bytes": 1661,
+      "sha256": "8dc62cfce51bf84f7d1302aa37d93b1a811a602582708b28adf59b5166dfe55b"
     },
     {
       "path": "polyglot/perl/receipt.pl",
-      "bytes": 1401,
-      "sha256": "5ebc7d951275125942e1b65129b0c9f4c92940ec3cd2a32d8546b5f621304648"
+      "bytes": 1411,
+      "sha256": "27a8f15771e456d8bc597ed4a2475d71a2f2dbb8c70d45c23d3e988ddbf339e6"
     },
     {
       "path": "polyglot/python/receipt.py",
-      "bytes": 1417,
-      "sha256": "d220c2d41225bff0e615f0b157065511a7aa6dfcec20a2c4ef90cbfe21e2c1ed"
+      "bytes": 1435,
+      "sha256": "2d69a3e0a0447f355cdf22890602a12b83c722bd360a0d3b57f55f2b4a02d875"
     },
     {
       "path": "polyglot/rust/Cargo.lock",
@@ -1232,28 +1237,28 @@
     },
     {
       "path": "polyglot/rust/Cargo.toml",
-      "bytes": 251,
-      "sha256": "d837c239f36bc38a7293daa8ee28da878d20f0f78fa2e15cf5f8a35e0f6985f5"
+      "bytes": 256,
+      "sha256": "d7b57ad0f3ab27286def7935fdf1c6930baca96a0a9f95ea9b62b9b7454986c5"
     },
     {
       "path": "polyglot/rust/src/main.rs",
-      "bytes": 1826,
-      "sha256": "5fc763f361e90e1108b4b6e88f3cf7ffd001d640d84a16826bb82b4e8eebf569"
+      "bytes": 1836,
+      "sha256": "1274e72645abca099f27f3a29e8c7dee4a3aea987b90941c9c7717d85df196fc"
     },
     {
       "path": "polyglot/shell/receipt.sh",
-      "bytes": 428,
-      "sha256": "983e2450bc5773eef996cc99f8a0d7daa6d3794315bb3822de8a7934c0a2a71b"
+      "bytes": 438,
+      "sha256": "63d063e085c7b19c5557359faafd4ba269c2df06bfa8658aee1092be3337c13a"
     },
     {
       "path": "polyglot/spec/KRP-0001.mediawiki",
-      "bytes": 3353,
-      "sha256": "9e7cb096f0080541970ffc9119a417f86b0d6253dc9c3af74d6b4b2a4d94aaa9"
+      "bytes": 3436,
+      "sha256": "840c7867e0b8af2f48b2c01319c346fa392df49486c0fbeeca58c3840937a3d8"
     },
     {
       "path": "polyglot/spec/krp-0001.tex",
-      "bytes": 2557,
-      "sha256": "9fab0c62edeee06fa6788ec77840cbd3ddccb0a23069f420a8c7ba0d7a35174b"
+      "bytes": 2605,
+      "sha256": "27f16c1fe8908f6d665abf90e5cec215702dc8d85a4110cbaf973962cb757832"
     },
     {
       "path": "polyglot/vectors.json",
@@ -1267,8 +1272,8 @@
     },
     {
       "path": "runtime/LICENSE",
-      "bytes": 750,
-      "sha256": "9bda45559c47328f33df0fa377cee49b7c8ef27f111383e25edded323ef1644c"
+      "bytes": 5044,
+      "sha256": "15328b42d3d8cf26a4003471318652afe58a5844a515d91fb6c24bbbc1f562cd"
     },
     {
       "path": "runtime/SindraRuntime.ko",
@@ -1432,8 +1437,8 @@
     },
     {
       "path": "tools/files.mjs",
-      "bytes": 13317,
-      "sha256": "2f78df02dd46ff8aa9c2e9ab87a1cd94c0ae24676d6a614627c28a918b05c233"
+      "bytes": 13329,
+      "sha256": "e4e67e4681afae4df7961914eed2bde0f1d241373820ed169843bcb17a441d55"
     },
     {
       "path": "tools/ko.mjs",

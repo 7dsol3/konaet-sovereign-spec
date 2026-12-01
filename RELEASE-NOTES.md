@@ -16,6 +16,10 @@ KONAET 1.10.0 / ataques conhecidos, KNP-002 e contratos pós-quânticos
 - Regras `ASSERT_V1` executadas no navegador pelo mesmo interpretador do Node.
   `ko online` passa a exigir um serviço próprio em `KONAET_KO_ENDPOINT`.
 - Escopo para auditoria externa em `AUDIT-SCOPE.md`.
+- Licença: a partir desta versão, Business Source License 1.1. Ler, testar,
+  verificar recibos e pesquisar segurança continuam livres; uso comercial em
+  produção exige licença do autor. Versões até a 1.9 seguem sob ISC.
+  Componentes de terceiros listados em `NOTICE`.
 
 Programas sem `send` mantêm o mesmo hash e o mesmo comportamento. Os perfis
 de consenso v7 e v8 recusam envelopes híbridos e contratos com mensagens;
