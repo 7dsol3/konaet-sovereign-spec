@@ -1,3 +1,17 @@
+KONAET 1.10.2 / Autoria Konaet gravada na rede Konaet
+
+- Registro nativo **Autoria Konaet · @7dsolv** no fechamento 4 da rede Konaet:
+  evento assinado pela chave do endereço `v7mdybuppm663pjvr3voborwy26jqkrsvm`,
+  enviado ao cartório `v7g3rlqcivmtx5qzfafxvztuck6gxeffum` e certificado por
+  3 de 4 validadores. A nota cita o manifesto, o comprovante `.ots` e os blocos
+  978283 e 978298. Registro em `docs/autoria/registro-konaet.json`.
+- Seção *04 / Rede Konaet* em `docs/autoria.html`: refaz no navegador o evento,
+  a assinatura do autor, os endereços, o vínculo com o fechamento e o
+  certificado do quórum.
+- Verificador `docs/autoria-registro.mjs`, coberto por
+  `tests/autoria-registro.test.mjs`, que também confere o registro com o código
+  dos nós.
+
 KONAET 1.10.1 / autoria registrada no Bitcoin
 
 - Autoria do ecossistema Konaet registrada no Bitcoin pelo OpenTimestamps:

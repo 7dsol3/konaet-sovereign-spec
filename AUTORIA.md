@@ -1,4 +1,4 @@
-# Autoria registrada no Bitcoin
+# Autoria registrada no Bitcoin e na rede Konaet
 
 **Ecossistema Konaet · Adilson Oliveira (7dsolv / 7dsol3)**
 
@@ -35,6 +35,40 @@ O teste `tests/autoria-ots.test.mjs` lê o mesmo comprovante com o verificador
 da página ([docs/autoria-ots.mjs](docs/autoria-ots.mjs)) e confere o hash e as
 duas raízes.
 
+## Registro nativo na rede Konaet
+
+Depois do carimbo no Bitcoin, a autoria foi gravada na própria rede Konaet
+como **Autoria Konaet · @7dsolv**: um evento assinado pela chave do endereço
+do autor, enviado ao cartório Konaet e certificado pelos validadores.
+
+| | |
+|---|---|
+| Autor | `v7mdybuppm663pjvr3voborwy26jqkrsvm` (chave pública `c823abdb…4660`) |
+| Cartório Konaet | `v7g3rlqcivmtx5qzfafxvztuck6gxeffum`, calculado de `KONAET/CARTORIO/AUTORIA/v1`; ninguém tem a chave dele |
+| Nota assinada | `KONAET-AUTORIA-v1 Autoria Konaet @7dsolv manifesto:137394d3…fef6 ots:da58f2e4…3f53 btc:978283,978298` |
+| Evento | `6674348537f395d29086e98954d5090549881c7cbb5c10603619466686cf2eea` |
+| Fechamento | 4, certificado por 3 de 4 validadores (gênese `e9c142e0…463c`) |
+| Gravado em | 2026-12-01 14:24:45 UTC (11:24:45 em Brasília) |
+| Registro | [registro-konaet.json](docs/autoria/registro-konaet.json) |
+
+A nota cita o SHA-256 do manifesto, o SHA-256 do comprovante `.ots` e os dois
+blocos. Por isso o registro nativo só pode ter sido gravado depois deles.
+
+Para conferir:
+
+1. **Na página:** a seção *04 / Rede Konaet* de
+   [autoria.html](https://7dsol3.github.io/konaet-sovereign-spec/autoria.html)
+   decodifica o evento, confere a assinatura Ed25519 do autor, calcula o
+   endereço do autor e o do cartório, liga o evento ao fechamento 4 pela
+   constelação e pela transição, e confere a assinatura de cada validador no
+   certificado. Usa só SHA3-256 e a criptografia do próprio navegador.
+2. **Com o código dos nós:** o teste `tests/autoria-registro.test.mjs` passa o
+   mesmo registro pelo verificador da página
+   ([docs/autoria-registro.mjs](docs/autoria-registro.mjs)) e pelo código da
+   rede (`decodeEvent` e `PermissionedQuorum.verifyCertificate`), e mostra que
+   mudar um byte da nota, uma assinatura ou a lista de atos derruba a
+   conferência.
+
 ## O que a prova mostra
 
 - Um manifesto com este SHA-256 já existia quando o bloco 978283 foi minerado.
@@ -43,6 +77,9 @@ duas raízes.
 - O manifesto fica com o autor. Para provar a origem de um arquivo, ele
   apresenta o manifesto (que bate com o hash acima) e o arquivo (que bate com a
   linha dele no manifesto).
+- O registro na rede Konaet mostra que a chave do endereço do autor assinou
+  esta autoria e que os validadores certificaram o fechamento. A data que não
+  depende de ninguém é a do Bitcoin.
 - Nenhum código, nome de projeto ou nome de arquivo foi publicado.
 - A prova registra a existência e a data; o uso do código continua regido pela
   [licença](LICENSE).

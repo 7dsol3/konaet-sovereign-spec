@@ -1,6 +1,8 @@
 import { readProof, expectedMerkleRoot, sha256Hex } from './autoria-ots.mjs';
+import { conferirRegistro } from './autoria-registro.mjs';
 
 const PROOF = 'autoria/autoria-20261201-043932Z.txt.ots';
+const REGISTRO = 'autoria/registro-konaet.json';
 const EXPLORERS = ['https://blockstream.info/api', 'https://mempool.space/api'];
 const $ = selector => document.querySelector(selector);
 const brasilia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'medium' });
@@ -81,6 +83,45 @@ async function compare(event) {
   } catch (error) { out.dataset.state = 'error'; out.textContent = 'Não foi possível ler o arquivo: ' + error.message; }
 }
 
+function nativeRow(text, ok) {
+  const item = document.createElement('li');
+  item.dataset.state = ok ? 'ok' : 'error';
+  item.textContent = text;
+  $('#native-steps').append(item);
+}
+
+async function verifyNative() {
+  $('#native-verify').disabled = true; $('#native-steps').replaceChildren();
+  const panel = $('.native-panel'); panel.dataset.state = 'ok';
+  $('#native-title').textContent = 'Conferindo…';
+  $('#native-message').textContent = 'Lendo o registro e refazendo as assinaturas.';
+  try {
+    const [registroResponse, proofResponse] = await Promise.all([fetch(REGISTRO), fetch(PROOF)]);
+    if (!registroResponse.ok || !proofResponse.ok) throw Error('Não foi possível baixar o registro.');
+    const registro = await registroResponse.json();
+    if (registro.autor?.enderecoV7 !== $('#native-author').textContent.trim() || registro.evento?.id !== $('#native-event').textContent.trim()) {
+      throw Error('O registro baixado não é o desta página.');
+    }
+    const otsSha256 = await sha256Hex(new Uint8Array(await proofResponse.arrayBuffer()));
+    const resultado = await conferirRegistro(registro, { manifestoSha256: $('#registered').textContent.trim(), otsSha256 });
+    for (const passo of resultado.passos) nativeRow(passo.texto, passo.ok);
+    $('#native-detail').textContent = JSON.stringify({
+      autor: resultado.evento.remetente, cartorio: resultado.evento.destino, nota: resultado.evento.memo,
+      evento: registro.evento.id, fechamento: registro.fechamento.sequencia, certificado: resultado.certificadoId,
+      validadores: resultado.assinantes, genese: registro.rede.genesisId, sha256DoComprovante: otsSha256,
+    }, null, 2);
+    if (!resultado.ok) throw Error('Um passo do registro não confere. Veja a lista abaixo.');
+    $('#native-title').textContent = 'Confirmado na rede Konaet';
+    $('#native-message').textContent = `A chave do endereço ${resultado.evento.remetente.slice(0, 9)}… assinou a autoria, e ${resultado.assinantes.length} de ${registro.rede.validadores.length} validadores certificaram o fechamento ${registro.fechamento.sequencia}. Cada passo foi refeito neste navegador.`;
+  } catch (error) {
+    panel.dataset.state = 'error';
+    $('#native-title').textContent = 'Não foi possível confirmar';
+    $('#native-message').textContent = error.message;
+  } finally { $('#native-verify').disabled = false; }
+}
+
 $('#verify').addEventListener('click', verify);
+$('#native-verify').addEventListener('click', verifyNative);
 $('#file').addEventListener('change', compare);
 verify();
+verifyNative();

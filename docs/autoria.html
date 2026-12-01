@@ -2,15 +2,15 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Autoria do ecossistema Konaet, de Adilson Oliveira, registrada no Bitcoin pelo OpenTimestamps e conferida no navegador.">
+  <meta name="description" content="Autoria do ecossistema Konaet, de Adilson Oliveira, registrada no Bitcoin pelo OpenTimestamps e gravada na rede Konaet. Tudo conferido no navegador.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://blockstream.info https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Konaet · Autoria registrada no Bitcoin</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="autoria.css">
+  <title>Konaet · Autoria registrada no Bitcoin e na rede Konaet</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="autoria.css">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="index.html"><img src="favicon.svg" alt="" width="38" height="38">KONAET<span>Autoria</span></a><nav aria-label="Navegação"><a href="index.html">Contratos .ko</a><a href="regras.html">Regras .ko</a><a href="https://github.com/7dsol3/konaet-sovereign-spec/blob/main/AUTORIA.md">Como conferir ↗</a><a href="https://github.com/7dsol3/konaet-sovereign-spec">GitHub ↗</a></nav></header>
   <main>
-    <section class="intro"><div><p class="eyebrow">AUTORIA KONAET / 03</p><h1>Registrado no Bitcoin.<br><em>Conferido aqui.</em></h1><p class="lead">Em 1º de dezembro de 2026, o código do ecossistema Konaet, de Adilson Oliveira, foi resumido em um único SHA-256 e carimbado no Bitcoin pelo OpenTimestamps. Esta página lê o comprovante e confere os blocos direto na blockchain, no seu navegador.</p></div><div class="identity-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="cube">₿</div><span>MANIFESTO · CARIMBO · BLOCO</span></div></section>
-    <div class="features"><span><i></i> OpenTimestamps</span><span>SHA-256</span><span>Bitcoin · bloco 978283</span><span>Código não publicado</span><span>Sem servidor próprio</span></div>
+    <section class="intro"><div><p class="eyebrow">AUTORIA KONAET / 03</p><h1>Registrado no Bitcoin.<br><em>Conferido aqui.</em></h1><p class="lead">Em 1º de dezembro de 2026, o código do ecossistema Konaet, de Adilson Oliveira, foi resumido em um único SHA-256 e carimbado no Bitcoin pelo OpenTimestamps. Depois, o registro Autoria Konaet foi gravado na rede Konaet, assinado pela chave do endereço do autor e certificado pelos validadores. Esta página confere as duas coisas no seu navegador.</p></div><div class="identity-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="cube">₿</div><span>MANIFESTO · CARIMBO · BLOCO</span></div></section>
+    <div class="features"><span><i></i> OpenTimestamps</span><span>SHA-256</span><span>Bitcoin · bloco 978283</span><span>Rede Konaet · fechamento 4</span><span>Código não publicado</span><span>Sem servidor próprio</span></div>
     <section class="workspace" aria-label="Registro e verificação">
       <div class="panel record-panel"><div class="panel-head"><div><p class="eyebrow">01 / REGISTRO</p><h2>Ecossistema Konaet</h2></div><span class="badge ready">No Bitcoin</span></div>
         <dl class="record">
@@ -35,6 +35,21 @@
         </div>
       </div>
     </section>
-    <aside class="session-note"><strong>O que esta prova mostra.</strong><p>Um manifesto com este SHA-256 já existia quando o bloco 978283 do Bitcoin foi minerado. Ninguém consegue criar depois um arquivo com o mesmo hash, nem mudar essa data sem reescrever o Bitcoin. O manifesto fica com o autor: traz o nome do autor, a data e o SHA-256 de cada arquivo, e é apresentado quando for preciso provar a origem de um arquivo. Nenhum código, nome de projeto ou nome de arquivo foi publicado.</p><a href="https://github.com/7dsol3/konaet-sovereign-spec/blob/main/AUTORIA.md">Como conferir sem esta página ↗</a></aside>
-  </main><footer><a class="brand" href="https://github.com/7dsol3">KONAET<span>Identidade própria. Execução verificável.</span></a><span>Autoria · 1.10.1</span></footer><script type="module" src="autoria.mjs"></script>
+    <section class="panel native-panel" aria-labelledby="native-title"><div class="panel-head"><div><p class="eyebrow">04 / REDE KONAET</p><h2 id="native-title">Conferindo…</h2></div><button id="native-verify" class="ghost" disabled>Conferir de novo</button></div>
+      <div class="native-grid">
+        <div><dl class="record">
+          <div><dt>Registro</dt><dd>Autoria Konaet · @7dsolv</dd></div>
+          <div><dt>Endereço do autor</dt><dd><code id="native-author">v7mdybuppm663pjvr3voborwy26jqkrsvm</code></dd></div>
+          <div><dt>Cartório Konaet</dt><dd><code>v7g3rlqcivmtx5qzfafxvztuck6gxeffum</code><small>Endereço calculado de um nome fixo. Ninguém tem a chave dele.</small></dd></div>
+          <div><dt>Fechamento</dt><dd>4 · certificado por 3 de 4 validadores</dd></div>
+          <div><dt>Evento</dt><dd><code id="native-event">6674348537f395d29086e98954d5090549881c7cbb5c10603619466686cf2eea</code></dd></div>
+          <div><dt>Gravado em</dt><dd>01/12/2026, 11:24:45 em Brasília <small>Depois dos blocos 978283 e 978298, que o registro cita</small></dd></div>
+        </dl>
+        <div class="record-actions"><a class="primary" href="autoria/registro-konaet.json" download>Baixar registro .json <span aria-hidden="true">↓</span></a></div></div>
+        <div class="native-checks"><p id="native-message" role="status" aria-live="polite">Lendo o registro e refazendo as assinaturas.</p><ul id="native-steps" class="blocks"></ul>
+          <details><summary>Dados conferidos</summary><pre id="native-detail">{}</pre></details></div>
+      </div>
+    </section>
+    <aside class="session-note"><strong>O que esta prova mostra.</strong><p>Um manifesto com este SHA-256 já existia quando o bloco 978283 do Bitcoin foi minerado. Ninguém consegue criar depois um arquivo com o mesmo hash, nem mudar essa data sem reescrever o Bitcoin. O manifesto fica com o autor: traz o nome do autor, a data e o SHA-256 de cada arquivo, e é apresentado quando for preciso provar a origem de um arquivo. O registro na rede Konaet mostra que a chave do endereço v7mdy… assinou esta autoria citando o manifesto e os blocos, e que os validadores da rede certificaram o fechamento 4. A data que não depende de ninguém é a do Bitcoin. Nenhum código, nome de projeto ou nome de arquivo foi publicado.</p><a href="https://github.com/7dsol3/konaet-sovereign-spec/blob/main/AUTORIA.md">Como conferir sem esta página ↗</a></aside>
+  </main><footer><a class="brand" href="https://github.com/7dsol3">KONAET<span>Identidade própria. Execução verificável.</span></a><span>Autoria · 1.10.2</span></footer><script type="module" src="autoria.mjs"></script>
 </body></html>

@@ -1,0 +1,111 @@
+{
+  "schema": "konaet-autoria-nativa-v1",
+  "nome": "Autoria Konaet",
+  "identidade": "@7dsolv",
+  "rede": {
+    "nome": "Konaet VLOCK7SIN Sovereign Devnet",
+    "genesisId": "e9c142e0b488a9a223320608e89ca7813e1bd63172648b77f1d2d95b378b463c",
+    "networkId": "28673",
+    "protocolVersion": "0.2.0-sovereign-devnet.1",
+    "quorum": "3 de 4",
+    "threshold": 3,
+    "validadores": [
+      {
+        "id": "validator-0",
+        "publicKey": "1854d3636cc9a229dfbb16d5d4e8b9c5f4a1de600b754645ed5a4bb9221cac8c"
+      },
+      {
+        "id": "validator-1",
+        "publicKey": "5ae6e5f42f9301bbaae22d27bd3523ef2ba238a3608819efa0ece39cdd65f84e"
+      },
+      {
+        "id": "validator-2",
+        "publicKey": "d2b1b71e5483d5a2f0f864fb79d2b076ae466d7ed8a8a31f995bfa901801609d"
+      },
+      {
+        "id": "validator-3",
+        "publicKey": "a95860c58a5d3be6a79b3a099e78028e408e8b5731ce9a4cca4381bfe30b6174"
+      }
+    ]
+  },
+  "autor": {
+    "enderecoV7": "v7mdybuppm663pjvr3voborwy26jqkrsvm",
+    "chavePublica": "c823abdb7483b96ffe8d0b30dd1d568c8bf5dd35aad922c635b83a42bf5d4660"
+  },
+  "cartorio": {
+    "enderecoV7": "v7g3rlqcivmtx5qzfafxvztuck6gxeffum",
+    "derivacao": "v7 + base32(sha3-256(\"KONAET/CARTORIO/AUTORIA/v1\")[0..20])"
+  },
+  "memo": "KONAET-AUTORIA-v1 Autoria Konaet @7dsolv manifesto:137394d312ca21fc689f5be31d40ce7c8a70626b7a711523b9a36e409292fef6 ots:da58f2e4075918c0240dcd30207bafb55e05b852ea00562c78d2a6e1e3803f53 btc:978283,978298",
+  "evento": {
+    "id": "6674348537f395d29086e98954d5090549881c7cbb5c10603619466686cf2eea",
+    "bytes": "564c4f434b3753494e2f4556454e542f6a732d76315637534e020100000002000000000070010001000100000000000000040000000000000004000001a231fe645a0000000000000000000000000000000156945bf4363e1cc11d7f135b7996f71a9fdc41d2ab19c0c0166d4e49f5044ccfc823abdb7483b96ffe8d0b30dd1d568c8bf5dd35aad922c635b83a42bf5d4660002276376d6479627570706d363633706a767233766f626f72777932366a716b7273766d002276376733726c716369766d747835717a66616678767a7475636b366778656666756d000000ca4b4f4e4145542d4155544f5249412d7631204175746f726961204b6f6e61657420403764736f6c76206d616e69666573746f3a31333733393464333132636132316663363839663562653331643430636537633861373036323662376137313135323362396133366534303932393266656636206f74733a64613538663265343037353931386330323430646364333032303762616662353565303562383532656130303536326337386432613665316533383033663533206274633a3937383238332c393738323938c08ce8f7dd128ee0e9cca86817a3850b5d41336e0f113aa38fe6b8824349b8a1fc0872fb7c3dd44ab9a1ab014d8bf5823e8aa7fef472cbce1770792aadad4407463ce467559b1b1269b5bb008c003a63",
+    "sequencia": "4",
+    "nonce": "4",
+    "quantiaAtomica": "1",
+    "indiceNoFechamento": 0
+  },
+  "fechamento": {
+    "sequencia": "4",
+    "raizAnterior": "56945bf4363e1cc11d7f135b7996f71a9fdc41d2ab19c0c0166d4e49f5044ccf",
+    "raizNova": "4fdd38e6e44f1a3baa3d6b1ea911b3c8aefa8b892b5320f59e7696cbe1f778ab",
+    "constellationId": "38b466652529c0f30e2b170cfec68e50452d2694c31bf05fc64769ccd7409b10",
+    "transitionTrace": "3526a5b50b03a4a5dbef8f5b7075af15c76cc8cbcbf5093e1477d90a781569aa",
+    "pcc": "ae16b6ba1c91639d7587cbce020ab73792a6557e73c12bd8e10f93129509e4da",
+    "actIds": [
+      "6674348537f395d29086e98954d5090549881c7cbb5c10603619466686cf2eea"
+    ],
+    "certificado": {
+      "allowlistRoot": "bb84bdd2b77eee11da69ab90acea01a4783ae70e15a13283f01bf10f5d295429",
+      "id": "006806346432d6a9f2c9c130c64bcb1e64b0a2c512cc4c527ac7812bde477c2e",
+      "policy": "PERMISSIONED_K_OF_N_V1",
+      "scope": "permissioned-k-of-n",
+      "signatures": [
+        {
+          "signature": "5e86f7e4a689738bf0ecd4b19ebe075f868cd33472ad002ea3fdbab5b8ce4fe1cb49cb8df3098ebba929493f20bf152287fca75e40204781b0573629a3d92b09",
+          "signerId": "validator-0"
+        },
+        {
+          "signature": "92bd56c48b002f97d2f6df9cd432e22308f6fb6dbfd3232c5188df0db1f3424ac0ca1fee2a9618400533f47cbc2fcc6d1f1513400d6a6812506e4512da88560e",
+          "signerId": "validator-1"
+        },
+        {
+          "signature": "64071dc66a32f4975441a4f5b7d79c16aa677d76a0410d675e195638a49b4f5a9aba2709896f9ff7155f51abf02201e87ec085e6122f881f0a54cd9d04b8a201",
+          "signerId": "validator-3"
+        }
+      ],
+      "statement": {
+        "constellationId": "38b466652529c0f30e2b170cfec68e50452d2694c31bf05fc64769ccd7409b10",
+        "networkId": "28673",
+        "nextRoot": "4fdd38e6e44f1a3baa3d6b1ea911b3c8aefa8b892b5320f59e7696cbe1f778ab",
+        "pcc": "ae16b6ba1c91639d7587cbce020ab73792a6557e73c12bd8e10f93129509e4da",
+        "previousRoot": "56945bf4363e1cc11d7f135b7996f71a9fdc41d2ab19c0c0166d4e49f5044ccf",
+        "protocolVersion": "0.2.0-sovereign-devnet.1",
+        "sequence": "4",
+        "transitionTrace": "3526a5b50b03a4a5dbef8f5b7075af15c76cc8cbcbf5093e1477d90a781569aa"
+      },
+      "statementHash": "5552d1ea05c30db6f23fac143123b79938313397d7dbf416d4d77d7add099536",
+      "threshold": 3,
+      "validatorCount": 4,
+      "version": 1
+    }
+  },
+  "autoria": {
+    "nome": "Autoria Konaet",
+    "identidade": "@7dsolv",
+    "manifestoSha256": "137394d312ca21fc689f5be31d40ce7c8a70626b7a711523b9a36e409292fef6",
+    "otsSha256": "da58f2e4075918c0240dcd30207bafb55e05b852ea00562c78d2a6e1e3803f53",
+    "bitcoin": [
+      {
+        "bloco": 978283,
+        "raizMerkle": "0af509a24165a00c6480faf50316cf72d3df1db53564b69f1b25e84e35a02ce4"
+      },
+      {
+        "bloco": 978298,
+        "raizMerkle": "9dae5e9f063aed76e999902cd54290d6b08d2eebbfc5c204c726406d95cb1ad2"
+      }
+    ]
+  },
+  "gravadoEm": "2026-12-01T14:24:45.363Z",
+  "aviso": "Rede de desenvolvimento local da Konaet. Registro de autoria, sem valor monetário."
+}
