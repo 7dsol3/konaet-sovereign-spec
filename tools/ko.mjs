@@ -4,7 +4,15 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { compileKoPolicy, validateKoPolicy, executeKoPolicy } = require('../chain/vlock7sin-js/src/koPolicy');
-const ENDPOINT = 'https://konaet-ko-runtime.alkalipixie.chatgpt.site/api/ko';
+// The online command talks only to a runtime service chosen by the operator.
+// The distribution ships no default host; the browser page needs none.
+function endpoint() {
+  const value = process.env.KONAET_KO_ENDPOINT;
+  if (!value) throw Object.assign(Error('Set KONAET_KO_ENDPOINT to your own HTTPS .ko service, or use run or the browser page.'), { code: 'KO_ENDPOINT_REQUIRED' });
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password) throw Object.assign(Error('KONAET_KO_ENDPOINT must be an HTTPS URL without credentials.'), { code: 'KO_ENDPOINT_INVALID' });
+  return url.href;
+}
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE = 'USAGE: ko init DIRECTORY | ko compile SOURCE [--out FILE] | ko verify ARTIFACT | ko run SOURCE CONTEXT [transfer|closure] | ko online SOURCE CONTEXT [transfer|closure]';
 function read(file, limit) {
@@ -59,6 +67,7 @@ export async function runKo(args) {
       sourceSha256: policy.sourceSha256, programSha256: policy.programSha256,
       rulesExecuted: policy.program.rules.filter(rule => rule.phase === phase).length };
   }
+  const ENDPOINT = endpoint();
   const body = JSON.stringify({ source, phase, context });
   if (Buffer.byteLength(body) > 32768) throw Error('REQUEST_SIZE_LIMIT');
   const response = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -76,7 +85,7 @@ export async function runKo(args) {
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === '--help') {
-    console.log('Konaet .ko\n\nko init DIRECTORY\nko compile SOURCE [--out FILE]\nko verify ARTIFACT\nko run SOURCE CONTEXT [transfer|closure]\nko online SOURCE CONTEXT [transfer|closure]\n\nO comando online envia o fonte e o contexto à API pública Konaet.\nNovos projetos e artefatos nunca sobrescrevem arquivos existentes.');
+    console.log('Konaet .ko\n\nko init DIRECTORY\nko compile SOURCE [--out FILE]\nko verify ARTIFACT\nko run SOURCE CONTEXT [transfer|closure]\nko online SOURCE CONTEXT [transfer|closure]\n\nO comando online envia o fonte e o contexto ao serviço definido em KONAET_KO_ENDPOINT.\nNovos projetos e artefatos nunca sobrescrevem arquivos existentes.');
   } else {
     try { console.log(JSON.stringify(await runKo(process.argv.slice(2)), null, 2)); }
     catch (error) { console.error(JSON.stringify({ accepted: false, code: error.code || 'KO_CLI_ERROR', message: error.message })); process.exitCode = 1; }

@@ -5,11 +5,14 @@ assertions para um programa determinístico. O interpretador executa comparaçõ
 inteiras e igualdade de hashes. Não usa `eval`, não executa JavaScript enviado
 pelo usuário, não possui funções, loops, I/O, custódia ou emissão monetária.
 
-## Executar online
+## Executar no navegador
 
-Interface: **https://konaet-ko-runtime.alkalipixie.chatgpt.site/console**.
+Página: **https://7dsol3.github.io/konaet-sovereign-spec/regras.html**. O interpretador roda na própria página, gerado do mesmo
+fonte do Node; nada é enviado a servidor.
 
 Para criar um projeto e executar os exemplos, veja [Comece com .ko](KO-QUICKSTART.md).
+
+Um serviço `.ko` próprio, quando hospedado pelo operador, segue este formato:
 
 - `GET /api/runtime`: perfil, fonte padrão e hashes.
 - `POST /api/ko`: recebe `source`, `phase` e `context` em JSON.
@@ -36,7 +39,8 @@ npm run ko -- verify politica.compiled.json
 ```
 
 `compile` produz o programa e seus hashes. `run` executa o contexto no motor
-do pacote. `online` envia fonte e contexto ao serviço público e confere se o
+do pacote. `online` envia fonte e contexto ao serviço definido em
+`KONAET_KO_ENDPOINT` (HTTPS, sem endereço padrão) e confere se o
 programa executado corresponde ao hash compilado na sua máquina. O resultado
 identifica perfil, fase, regras e modo de execução. Uma recusa encerra o
 comando com código 1.

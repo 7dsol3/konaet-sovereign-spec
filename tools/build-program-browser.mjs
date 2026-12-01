@@ -19,10 +19,16 @@ function createHash(algorithm) {
   } }; return adapter;
 }
 `;
-const runtimeOutput = prefix + runtime.replace(hashImport, '') + '\nexport { PROFILE, SCHEMA, STATE_SCHEMA, KoProgramError, compileContract, validateContract, deployContract, callContract };\n';
+const runtimeOutput = prefix + runtime.replace(hashImport, '') + '\nexport { PROFILE, SCHEMA, STATE_SCHEMA, KoProgramError, compileContract, validateContract, deployContract, callContract, contractAddress, usesMessages, executeTransaction };\n';
+// The assertion profile runs in the browser with the same adapters, so the
+// policy console needs no hosted service.
+const policy = fs.readFileSync(path.join(ROOT, 'chain/vlock7sin-js/src/koPolicy.js'), 'utf8');
+if (policy.split(hashImport).length !== 2 || !policy.endsWith('\n')) throw Error('POLICY_BROWSER_INPUT_CHANGED');
+const policyOutput = prefix.replace('chain/ko-program/runtime.js', 'chain/vlock7sin-js/src/koPolicy.js') + policy.replace(hashImport, '')
+  + '\nexport { KO_PROFILE, KO_SCHEMA, KoPolicyError, compileKoPolicy, validateKoPolicy, executeKoPolicy };\n';
 const messagesOutput = '// Generated from chain/ko-program/messages.js. Signing format is unchanged.\nconst module = { exports: {} };\n' + messages
-  + '\nexport { DEPLOY_SCHEMA, CALL_SCHEMA, deploymentPayload, callPayload, signingText, envelope };\n';
-const outputs = [['program-runtime.mjs', runtimeOutput], ['program-messages.mjs', messagesOutput]];
+  + '\nexport { DEPLOY_SCHEMA, CALL_SCHEMA, HYBRID_PREFIX, deploymentPayload, callPayload, signingText, hybridSigningText, isHybrid, envelope };\n';
+const outputs = [['program-runtime.mjs', runtimeOutput], ['program-messages.mjs', messagesOutput], ['policy-runtime.mjs', policyOutput]];
 for (const [name, content] of outputs) {
   const file = path.join(ROOT, 'docs', name);
   if (process.argv.includes('--check')) {

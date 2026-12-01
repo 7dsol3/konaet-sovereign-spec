@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Compile e execute regras Konaet .ko do perfil KONAET_KO_ASSERT_V1 inteiramente no navegador.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Konaet · Regras .ko</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="studio.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="index.html"><img src="favicon.svg" alt="" width="38" height="38">KONAET<span>Regras .ko</span></a><nav aria-label="Navegação"><a href="index.html">Contratos .ko</a><a href="https://github.com/7dsol3/konaet-sovereign-spec/blob/main/KO-RUNTIME.md">Documentação ↗</a><a href="https://github.com/7dsol3/konaet-sovereign-spec">GitHub ↗</a></nav></header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">LINGUAGEM NATIVA KONAET / 02</p><h1>Regras do ledger.<br><em>Executadas aqui.</em></h1><p class="lead">Compile uma política KONAET_KO_ASSERT_V1, informe o contexto de uma transferência ou de um fechamento e veja cada regra aceitar ou recusar. Nada sai deste navegador.</p></div><div class="identity-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="cube">.ko</div><span>REGRAS · CONTEXTO · HASH</span></div></section>
+    <div class="features"><span><i></i> Runtime KONAET_KO_ASSERT_V1</span><span>Inteiros exatos</span><span>Igualdade de hashes</span><span>Sem servidor</span><span>Mesmo hash do Node</span></div>
+    <section class="workspace" aria-label="Editor e execução de regras">
+      <div class="panel source-panel"><div class="panel-head"><div><p class="eyebrow">01 / FONTE</p><h2>Política .ko</h2></div></div>
+        <label for="source" class="sr-only">Código fonte .ko</label><textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="source-footer"><span>LF · ASCII · até 16 KiB</span><button id="compile" class="primary">Compilar <span aria-hidden="true">↗</span></button></div>
+      </div>
+      <div class="execution-column"><div class="panel call-panel"><div class="panel-head"><div><p class="eyebrow">02 / CONTEXTO</p><h2>Dados da execução</h2></div><span id="badge" class="badge">Aguardando política</span></div>
+          <div class="call-body"><label for="phase">Fase</label><select id="phase"><option value="transfer">Transferência</option><option value="closure">Fechamento</option></select>
+          <label for="context">Contexto JSON</label><textarea id="context" rows="9" spellcheck="false"></textarea><p class="hint">Quantidades em texto inteiro, hashes com 64 caracteres hexadecimais.</p>
+          <button id="run" class="primary wide" disabled>Executar regras <span aria-hidden="true">→</span></button></div>
+        </div>
+        <div class="panel receipt-panel"><div class="panel-head"><div><p class="eyebrow">03 / RESULTADO</p><h2 id="result-title">Tudo começa no fonte</h2></div></div><p id="message" role="status" aria-live="polite">A política de exemplo é a SindraRuntime da rede SND.</p><div class="metrics"><div><span>Regras na fase</span><strong id="rules">—</strong></div><div><span>Programa</span><strong id="program">—</strong></div><div><span>Execução</span><strong id="where">Navegador</strong></div></div><details><summary>Programa compilado</summary><pre id="receipt">{}</pre></details></div>
+      </div>
+    </section>
+    <aside class="session-note"><strong>O contexto é informado por você.</strong><p>Esta página não consulta contas, não verifica assinaturas e não finaliza transferências. No nó, o mesmo interpretador recebe o contexto do evento assinado e do estado local verificado.</p><a href="https://github.com/7dsol3/konaet-sovereign-spec/blob/main/KO-RUNTIME.md">Integração no consenso ↗</a></aside>
+  </main><footer><a class="brand" href="https://github.com/7dsol3">KONAET<span>Identidade própria. Execução verificável.</span></a><span>Regras .ko · 1.10.0</span></footer><script type="module" src="regras.mjs"></script>
+</body></html>

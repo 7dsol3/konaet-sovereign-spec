@@ -313,7 +313,24 @@ export const ALLOWED_FILES = Object.freeze([
   "vendor/ws/lib/websocket-server.js",
   "vendor/ws/lib/websocket.js",
   "vendor/ws/package.json",
-  "vendor/ws/wrapper.mjs"
+  "vendor/ws/wrapper.mjs",
+  "AUDIT-SCOPE.md",
+  "KO-ASSET.md",
+  "KO-SECURITY-BENCHMARK.md",
+  "chain/ko-program/examples/KonaetAsset.ko",
+  "chain/ko-program/standards.js",
+  "docs/examples/KonaetAsset.ko",
+  "docs/examples/SindraRuntime.ko",
+  "docs/examples/ko-closure-context.json",
+  "docs/examples/ko-transfer-context.json",
+  "docs/policy-runtime.mjs",
+  "docs/regras.html",
+  "docs/regras.mjs",
+  "tests/ko-asset-standard.test.cjs",
+  "tests/ko-attack-benchmark.test.cjs",
+  "tests/ko-program-hybrid.test.cjs",
+  "tests/ko-program-messages.test.cjs",
+  "tests/ko-policy-browser.test.mjs"
 ].sort());
 
 export function sha256(bytes) { return createHash('sha256').update(bytes).digest('hex'); }

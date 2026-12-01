@@ -55,15 +55,34 @@ function callPayload(artifact, state, request) {
   return validatePayload(CALL_SCHEMA, data({ programSha256: artifact.programSha256, networkId: state.networkId,
     contractId: state.contractId, expectedRevision: state.revision, expectedStateRoot: state.stateRoot, ...input }));
 }
+// V2 binds the payload to an Ed25519 + ML-DSA-65 identity fingerprint. Both
+// signatures are verified by the Node runtime; this codec checks only shape.
+const HYBRID_PREFIX = 'KONAET_KO_SIGNED_PROGRAM_V2_HYBRID';
+function fingerprint(value) { if (typeof value !== 'string' || !/^[0-9a-f]{64}$/.test(value)) invalid('Canonical hybrid identity fingerprint required.'); }
+function hybridSigningText(schema, signerFingerprint, payload) {
+  fingerprint(signerFingerprint);
+  const canonical = validatePayload(schema, data(payload));
+  return HYBRID_PREFIX + '\n' + JSON.stringify(data({ schema, signerFingerprint, payload: canonical }));
+}
+function isHybrid(input) { return Boolean(input && typeof input === 'object' && Object.hasOwn(input, 'signer')); }
 function signingText(schema, publicKey, payload) {
   if (typeof publicKey !== 'string' || !/^[0-9a-f]{64}$/.test(publicKey)) invalid('Canonical Ed25519 public key required.');
   const canonical = validatePayload(schema, data(payload));
   return 'KONAET_KO_SIGNED_PROGRAM_V1\n' + JSON.stringify(data({ schema, publicKey, payload: canonical }));
 }
 function envelope(input) {
-  const result = data(input); exact(result, ['schema', 'publicKey', 'payload', 'signature']);
+  const result = data(input);
+  if (isHybrid(result)) {
+    exact(result, ['schema', 'signer', 'payload', 'signature']);
+    for (const part of [result.signer, result.signature]) if (!part || typeof part !== 'object' || Array.isArray(part)) invalid('Hybrid signer identity and signature objects required.');
+    fingerprint(result.signer.fingerprint);
+    if (result.signature.signerFingerprint !== result.signer.fingerprint) invalid('Hybrid signature names another signer.');
+    hybridSigningText(result.schema, result.signer.fingerprint, result.payload);
+    return result;
+  }
+  exact(result, ['schema', 'publicKey', 'payload', 'signature']);
   if (typeof result.signature !== 'string' || !/^[0-9a-f]{128}$/.test(result.signature)) invalid('Canonical Ed25519 signature required.');
   signingText(result.schema, result.publicKey, result.payload);
   return result;
 }
-module.exports = Object.freeze({ DEPLOY_SCHEMA, CALL_SCHEMA, deploymentPayload, callPayload, signingText, envelope });
+module.exports = Object.freeze({ DEPLOY_SCHEMA, CALL_SCHEMA, HYBRID_PREFIX, deploymentPayload, callPayload, signingText, hybridSigningText, isHybrid, envelope });

@@ -3,7 +3,7 @@
 A Konaet Soberana reúne identidade criptográfica, eventos assinados, estado
 Merkle, consenso VLOCK7SIN, persistência e regras nativas `.ko`.
 
-[Abrir console online](https://konaet-ko-runtime.alkalipixie.chatgpt.site) ·
+[Executar regras .ko no navegador](https://7dsol3.github.io/konaet-sovereign-spec/regras.html) ·
 [Baixar Konaet Console](https://github.com/7dsol3/konaet-sovereign-spec/releases/latest/download/Konaet-Console-Windows-x64.zip)
 
 ## Componentes executáveis
@@ -18,7 +18,7 @@ Merkle, consenso VLOCK7SIN, persistência e regras nativas `.ko`.
 | Persistência | WAL com integridade, snapshots e restauração do estado | [persistence.js](chain/vlock7sin-js/src/persistence.js) |
 | Operadores | Identidade individual, configuração de malha privada e transporte mTLS | [runIndependentValidator.js](chain/scripts/runIndependentValidator.js) |
 | Console Windows | Quatro processos validadores, contas de teste, transferências, histórico e execução `.ko` | [console.mjs](tools/console.mjs) |
-| Console online | Compilação e execução de políticas pelo servidor, formulário e resultado por regra | [Usar agora](https://konaet-ko-runtime.alkalipixie.chatgpt.site) |
+| Regras .ko no navegador | Compilação e execução de políticas na própria página, sem servidor, com o mesmo hash do Node | [Usar agora](https://7dsol3.github.io/konaet-sovereign-spec/regras.html) |
 
 ## Caminho de execução nativa
 
@@ -39,12 +39,12 @@ Assinatura, saldo e nonce são conferidos no mesmo caminho de execução.
 
 ## Começar a usar
 
-- **Pelo navegador:** abra o console online, escolha os dados e execute a política.
+- **Pelo navegador:** abra as [Regras .ko](https://7dsol3.github.io/konaet-sovereign-spec/regras.html), escolha os dados e execute a política.
 - **No Windows:** extraia o aplicativo e abra `Iniciar-Konaet.bat`.
 - **Pelo código:** execute `npm ci --ignore-scripts` e `npm start`.
 - **Pela linha de comando:** consulte [Runtime .ko](KO-RUNTIME.md).
 - **Para configurar operadores:** consulte [Operação](DEPLOYMENT.md).
 
-O console online recebe o contexto informado pelo visitante. O console
+A página de regras recebe o contexto informado pelo visitante. O console
 Windows usa o estado da sua instância de demonstração e as transações
 assinadas entre suas contas de teste.

@@ -1,7 +1,7 @@
 # Ecossistema Konaet
 
-[Conhecer a apresentação](https://konaet-ko-runtime.alkalipixie.chatgpt.site) ·
-[Executar .ko](https://konaet-ko-runtime.alkalipixie.chatgpt.site/console) ·
+[Contratos no .ko Studio](https://7dsol3.github.io/konaet-sovereign-spec/) ·
+[Executar regras .ko](https://7dsol3.github.io/konaet-sovereign-spec/regras.html) ·
 [Contato para projetos](https://wa.me/message/43CXZJ7NW2FPDO)
 
 ![Konaet: política .ko, validação de eventos, VLOCK7SIN e estado; Money DNA e ativos possuem definições próprias.](assets/konaet-architecture.svg)

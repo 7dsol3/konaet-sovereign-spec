@@ -1,10 +1,12 @@
 # Contratos .ko com estado
 
-**KONAET_KO_PROGRAM_V1 · distribuição 1.8.1**
+**KONAET_KO_PROGRAM_V1 · distribuição 1.10.0**
 
 [Abrir o .ko Studio](https://7dsol3.github.io/konaet-sovereign-spec/) ·
 [Exemplo Counter](chain/ko-program/examples/Counter.ko) ·
-[Exemplo RegistryToken](chain/ko-program/examples/RegistryToken.ko)
+[Exemplo RegistryToken](chain/ko-program/examples/RegistryToken.ko) ·
+[Ativo KNP-002](KO-ASSET.md) ·
+[Ataques conhecidos em .ko](KO-SECURITY-BENCHMARK.md)
 
 Este perfil compila funções tipadas, mantém storage e mapas, emite eventos e
 executa chamadas com orçamento. A camada de assinatura deriva o chamador da
@@ -145,6 +147,8 @@ end
 | Atomicidade | Erro descarta alterações e eventos da chamada |
 | Consultas | Não escrevem nem emitem eventos, inclusive por chamadas internas |
 | Determinismo | Sem relógio, aleatoriedade, rede, importação ou JavaScript arbitrário |
+| Mensagens | `send destino -> funcao(args);` enfileira uma chamada a outro contrato, entregue depois que a chamada atual termina |
+| Identidade | `caller` é quem assinou ou o contrato que enviou a mensagem; `self` é o endereço deste contrato |
 
 Quantidades são strings decimais canônicas no JSON. `gasLimit` é um número
 inteiro; mede trabalho do interpretador e não representa uma taxa monetária.
@@ -165,6 +169,66 @@ não publicados. Implantações válidas nunca são sobrescritas; o formato
 anterior com dois arquivos continua legível. Registros completos usam hard
 link exclusivo; o filesystem precisa suportar essa operação. Ainda não há
 checkpoints ou coleta de histórico nesse utilitário.
+
+## Assinatura pós-quântica (Ed25519 + ML-DSA-65)
+
+Implantação e chamadas podem ser assinadas por uma identidade híbrida:
+Ed25519 e ML-DSA-65 (FIPS 204) assinam juntos o mesmo pedido, vinculado à
+impressão digital da identidade. As duas assinaturas precisam conferir; trocar
+qualquer uma, a chave pública ou o pedido recusa o envelope.
+
+```sh
+node chain/ko-program/cli.js keygen-hybrid owner-keys.json
+node chain/ko-program/cli.js sign-deploy Counter.json deploy-options.json owner-keys.json signed-deploy.json
+node chain/ko-program/cli.js deploy-signed Counter.json counter-state signed-deploy.json
+node chain/ko-program/cli.js sign-call counter-state increment-request.json owner-keys.json signed-call.json
+node chain/ko-program/cli.js call-signed counter-state signed-call.json
+```
+
+O arquivo de chaves guarda Ed25519, ML-DSA-65 e ML-KEM-768 em PKCS#8 cifrado
+com a mesma senha de `KONAET_KO_KEY_PASSPHRASE`. O endereço híbrido é derivado
+num domínio próprio: uma assinatura só Ed25519 nunca produz esse endereço,
+mesmo com a mesma chave Ed25519. Um diretório implantado com assinatura
+híbrida aceita apenas chamadas híbridas, inclusive na recuperação do journal
+(`KO_SIGNATURE_POLICY`).
+
+O Studio do navegador continua com Ed25519, porque o WebCrypto dos navegadores
+ainda não oferece ML-DSA. Os perfis de consenso v7 e v8 recusam envelopes
+híbridos; a ativação no consenso exige uma nova gênese.
+
+## Mensagens entre contratos (sem reentrância)
+
+Um contrato envia uma chamada a outro com `send`. A mensagem entra numa fila
+e só roda depois que a chamada atual terminou e gravou o próprio estado.
+Nenhum contrato executa enquanto outro está no meio da execução; o padrão da
+reentrância do The DAO não tem por onde acontecer.
+
+```ko
+fn withdraw() -> u128 {
+  let amount: u128 = balances[caller];
+  require amount > 0;
+  send caller -> onWithdraw(amount);
+  set balances[caller] = 0;
+  return amount;
+}
+```
+
+Mesmo com o `send` escrito antes de zerar o saldo, `onWithdraw` roda depois.
+Se o destinatário tentar sacar de novo, encontra saldo zero e a transação
+inteira é desfeita.
+
+`executeTransaction` do runtime executa a chamada externa e as mensagens em
+ordem, com um único orçamento de execução. Regras:
+
+- destino precisa ser um contrato conhecido e a função, pública e de escrita;
+- argumentos são conferidos pelos tipos da função de destino;
+- até 16 mensagens por chamada, 32 por transação e profundidade 4;
+- qualquer falha desfaz o estado e os eventos de todos os contratos;
+- funções `view` não enviam mensagens.
+
+`callContract` recusa uma chamada que envia mensagens (`KO_MESSAGES_UNSUPPORTED`)
+e os perfis de consenso v7 e v8 recusam implantar contratos com `send`.
+Programas sem `send` mantêm exatamente o mesmo hash e o mesmo comportamento.
 
 ## Integração com a rede Konaet
 

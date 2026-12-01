@@ -18,11 +18,13 @@ class ContractEvent {
   constructor(input) {
     plain(input);
     const envelope = messages.envelope(input.envelope);
+    check(!messages.isHybrid(envelope), 'hybrid contract envelopes require a hybrid consensus profile');
     check(envelope.payload.gasLimit <= PROFILE.gasPerTransaction, 'contract event gas exceeds consensus profile');
     const deploy = envelope.schema === messages.DEPLOY_SCHEMA;
     if (deploy) {
       check(typeof input.source === 'string' && Buffer.byteLength(input.source) <= PROFILE.sourceBytes, 'contract source exceeds consensus profile');
       this.#artifact = runtime.compileContract(input.source);
+      check(!runtime.usesMessages(this.#artifact), 'contract messages require a consensus profile with transaction execution');
       const initial = auth.deploySignedContract(this.#artifact, envelope);
       this.#contractId = initial.state.contractId;
     } else {

@@ -1,3 +1,27 @@
+KONAET 1.10.0 / ataques conhecidos, KNP-002 e contratos pós-quânticos
+=====================================================================
+
+- Onze incidentes conhecidos de contratos Solidity reescritos em `.ko` como
+  testes executáveis (`npm run attacks`): The DAO, BEC, Parity, GovernMental,
+  King of the Ether, `tx.origin`, aleatoriedade por bloco, replay ETH/ETC,
+  endereço curto, corrida do `approve` e envio ao endereço nulo.
+- KNP-002: padrão de ativo `.ko` sem gasto por terceiros, com teto fixo no
+  código, emissão encerrável e troca de dono em duas etapas. Verificador de
+  conformidade e implementação de referência `KonaetAsset.ko`.
+- Envelopes híbridos Ed25519 + ML-DSA-65 para implantação e chamadas, com
+  endereço em domínio próprio, chaves cifradas (`keygen-hybrid`) e política
+  fixada no journal.
+- Mensagens entre contratos com `send` e `self`, entregues depois da chamada
+  atual, em transação atômica com orçamento único (`executeTransaction`).
+- Regras `ASSERT_V1` executadas no navegador pelo mesmo interpretador do Node.
+  `ko online` passa a exigir um serviço próprio em `KONAET_KO_ENDPOINT`.
+- Escopo para auditoria externa em `AUDIT-SCOPE.md`.
+
+Programas sem `send` mantêm o mesmo hash e o mesmo comportamento. Os perfis
+de consenso v7 e v8 recusam envelopes híbridos e contratos com mensagens;
+ativá-los no consenso exige uma nova gênese. Redes, saldos e contratos
+existentes não são migrados.
+
 KONAET 1.9.0 / integração verificável e builds isolados
 ====================================================
 
