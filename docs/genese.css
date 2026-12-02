@@ -1,0 +1,11 @@
+.genesis-hero{padding:72px 0 28px;max-width:980px}
+.genesis-quote{font-size:clamp(40px,6vw,82px);letter-spacing:-3px;line-height:1.02;margin:0 0 18px;background:linear-gradient(100deg,#f3efff 20%,#ad97ff 60%,#53dddf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.genesis-principle{font:600 13px/1.6 ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase;color:#9fa7c4;margin:0 0 34px}
+.genesis-principle span{color:#53dddf;margin:0 8px}
+.genesis-manifesto{margin:0;padding:6px 0 6px 26px;border-left:2px solid #6d55c9}
+.genesis-manifesto p{margin:0 0 10px;font-size:18px;line-height:1.7;color:#cfd3ea;max-width:760px}
+.genesis-manifesto p:last-of-type{color:#fff;font-weight:650}
+.genesis-manifesto footer{all:unset;display:block;margin-top:16px;font:12px/1.6 ui-monospace,monospace;letter-spacing:1px;color:#9f8bff}
+.genesis-check .blocks li[data-state=wait]{background:#2b2a17;color:#f2d98a;border-color:#5b5427}
+.record dd a{color:#b7a0ff;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:620px){.genesis-hero{padding:44px 0 14px}.genesis-quote{letter-spacing:-1.5px}.genesis-manifesto{padding-left:16px}.genesis-manifesto p{font-size:15px}}

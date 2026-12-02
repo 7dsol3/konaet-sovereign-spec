@@ -15,6 +15,13 @@ const { validateKoPolicy } = require('../../vlock7sin-js/src/koPolicy');
 const { KoGlobalState } = require('../../vlock7sin-js/src/koState');
 const { FORMAT: KO_PROGRAM_FORMAT, PROTOCOL: KO_PROGRAM_PROTOCOL, PROFILE: KO_PROGRAM_PROFILE,
   AUTHORIZED_FORMAT, AUTHORIZED_PROTOCOL, AUTHORIZED_PROFILE, normalizeDeploymentPolicy } = require('../../vlock7sin-js/src/koConsensusProfile');
+const { verifyGenesis0 } = require('./Genesis0');
+
+// Gênese 0 oficial da KONAET (texto, hash SHA3-512 e assinatura do fundador). Toda gênese v9
+// precisa carregar exatamente este registro: a origem da rede não muda de uma rede para outra.
+const GENESIS0 = verifyGenesis0(require('./genesis-0.json'));
+const FOUNDATION_FORMAT = 'konaet-sovereign-genesis-v9-foundation';
+const DOMAIN_FOUNDATION_GENESIS = Buffer.from('KONAET/SOVEREIGN/GENESIS/v9-foundation\0', 'ascii');
 
 const FORMAT = 'konaet-sovereign-genesis-v1';
 const HYBRID_FORMAT = 'konaet-sovereign-genesis-v2-hybrid';
@@ -63,6 +70,7 @@ const KO_EXACT_FIELDS = Object.freeze([
 ]);
 const KO_PROGRAM_EXACT_FIELDS = Object.freeze([...KO_EXACT_FIELDS, 'contractRuntime']);
 const AUTHORIZED_EXACT_FIELDS = Object.freeze([...KO_PROGRAM_EXACT_FIELDS, 'deploymentPolicy']);
+const FOUNDATION_EXACT_FIELDS = Object.freeze([...AUTHORIZED_EXACT_FIELDS, 'foundation']);
 
 class SovereignGenesisError extends Error {
   constructor(code, message, details = undefined) {
@@ -233,8 +241,26 @@ function canonicalCreatedAt(value) {
   return iso;
 }
 
+/** v9: confere o registro inaugural e exige que seja a Gênese 0 oficial. */
+function officialFoundation(record) {
+  let checked;
+  try { checked = verifyGenesis0(record); } catch (error) {
+    throw new SovereignGenesisError('GENESIS0_INVALID', 'Foundation record is not a valid Genesis 0.', { cause: error.code || error.message });
+  }
+  if (!canonicalBytes(checked).equals(canonicalBytes(GENESIS0))) {
+    throw new SovereignGenesisError('GENESIS0_NOT_OFFICIAL', 'Foundation record is not the official KONAET Genesis 0.');
+  }
+  return JSON.parse(JSON.stringify(checked));
+}
+
 function materialize(options) {
-  const authorized = options.format === AUTHORIZED_FORMAT || options.contractRuntime?.deploymentAuthorization === AUTHORIZED_PROFILE.deploymentAuthorization;
+  const founded = options.format === FOUNDATION_FORMAT || options.foundation != null;
+  if (founded && options.format !== undefined && options.format !== FOUNDATION_FORMAT) {
+    throw new SovereignGenesisError('GENESIS0_FORMAT', 'Only the v9 genesis carries the foundation record.');
+  }
+  if (founded && options.foundation == null) throw new SovereignGenesisError('GENESIS0_REQUIRED', 'The v9 genesis requires the Genesis 0 record.');
+  const foundation = founded ? officialFoundation(options.foundation) : null;
+  const authorized = founded || options.format === AUTHORIZED_FORMAT || options.contractRuntime?.deploymentAuthorization === AUTHORIZED_PROFILE.deploymentAuthorization;
   const programs = authorized || options.format === KO_PROGRAM_FORMAT || options.contractRuntime != null;
   const programProfile = authorized ? AUTHORIZED_PROFILE : KO_PROGRAM_PROFILE;
   const programProtocol = authorized ? AUTHORIZED_PROTOCOL : KO_PROGRAM_PROTOCOL;
@@ -272,7 +298,7 @@ function materialize(options) {
   if (programs && (consensusSignatureProfile !== ED25519_PROFILE || transferAuthorizationProfile || transportSignatureProfile)) {
     throw new SovereignGenesisError('KO_PROGRAM_SIGNATURE_PROFILE', 'Contract consensus currently requires the Ed25519 identity profile.');
   }
-  const expectedFormat = authorized ? AUTHORIZED_FORMAT : programs ? KO_PROGRAM_FORMAT : nativePolicy ? KO_POLICY_FORMAT
+  const expectedFormat = founded ? FOUNDATION_FORMAT : authorized ? AUTHORIZED_FORMAT : programs ? KO_PROGRAM_FORMAT : nativePolicy ? KO_POLICY_FORMAT
     : transportSignatureProfile === HYBRID_BINARY_TRANSPORT_PROFILE ? HYBRID_BINARY_TRANSPORT_FORMAT
       : transportSignatureProfile ? HYBRID_TRANSPORT_FORMAT : transferAuthorizationProfile ? HYBRID_TRANSFER_FORMAT
         : consensusSignatureProfile === HYBRID_PROFILE ? HYBRID_FORMAT : FORMAT;
@@ -326,6 +352,7 @@ function materialize(options) {
   if (nativePolicy) Object.assign(base, { consensusSignatureProfile, transferAuthorizationProfile, transportSignatureProfile, nativePolicy });
   if (programs) base.contractRuntime = programProfile;
   if (authorized) base.deploymentPolicy = deploymentPolicy;
+  if (founded) base.foundation = foundation;
   const parametersRoot = hash(DOMAIN_PARAMETERS, { networkId: base.networkId, protocolVersion, asset, parameters,
     ...(nativePolicy ? { nativePolicy: { profile: nativePolicy.profile, sourceSha256: nativePolicy.sourceSha256,
       programSha256: nativePolicy.programSha256 } } : {}),
@@ -351,7 +378,7 @@ function materialize(options) {
     stateRoot: state.root().toString('hex'),
   });
   return { body, state, genesisId: hash(
-    authorized ? Buffer.from('KONAET/SOVEREIGN/GENESIS/v8-ko-admission\0', 'ascii') : programs ? Buffer.from('KONAET/SOVEREIGN/GENESIS/v7-ko-program\0', 'ascii') : nativePolicy ? DOMAIN_KO_GENESIS
+    founded ? DOMAIN_FOUNDATION_GENESIS : authorized ? Buffer.from('KONAET/SOVEREIGN/GENESIS/v8-ko-admission\0', 'ascii') : programs ? Buffer.from('KONAET/SOVEREIGN/GENESIS/v7-ko-program\0', 'ascii') : nativePolicy ? DOMAIN_KO_GENESIS
       : transportSignatureProfile === HYBRID_BINARY_TRANSPORT_PROFILE ? DOMAIN_HYBRID_BINARY_TRANSPORT_GENESIS
         : transportSignatureProfile ? DOMAIN_HYBRID_TRANSPORT_GENESIS
           : transferAuthorizationProfile ? DOMAIN_HYBRID_TRANSFER_GENESIS
@@ -366,7 +393,8 @@ function createGenesis(options = {}) {
 }
 
 function validateGenesis(genesis) {
-  const authorized = genesis?.format === AUTHORIZED_FORMAT;
+  const founded = genesis?.format === FOUNDATION_FORMAT;
+  const authorized = founded || genesis?.format === AUTHORIZED_FORMAT;
   const programs = authorized || genesis?.format === KO_PROGRAM_FORMAT;
   const koNative = genesis?.format === KO_POLICY_FORMAT || programs;
   const binaryTransportHybrid = genesis?.format === HYBRID_BINARY_TRANSPORT_FORMAT
@@ -376,7 +404,7 @@ function validateGenesis(genesis) {
     || (koNative && genesis.transferAuthorizationProfile === HYBRID_TRANSFER_PROFILE);
   const hybrid = genesis?.format === HYBRID_FORMAT || transferHybrid
     || (koNative && genesis.consensusSignatureProfile === HYBRID_PROFILE);
-  exactObject(genesis, authorized ? AUTHORIZED_EXACT_FIELDS : programs ? KO_PROGRAM_EXACT_FIELDS : koNative ? KO_EXACT_FIELDS : transportHybrid ? HYBRID_TRANSPORT_EXACT_FIELDS
+  exactObject(genesis, founded ? FOUNDATION_EXACT_FIELDS : authorized ? AUTHORIZED_EXACT_FIELDS : programs ? KO_PROGRAM_EXACT_FIELDS : koNative ? KO_EXACT_FIELDS : transportHybrid ? HYBRID_TRANSPORT_EXACT_FIELDS
     : transferHybrid ? HYBRID_TRANSFER_EXACT_FIELDS : hybrid ? HYBRID_EXACT_FIELDS : EXACT_FIELDS, 'genesis');
   if (hybrid && genesis.consensusSignatureProfile !== HYBRID_PROFILE) {
     throw new SovereignGenesisError('INVALID_SIGNATURE_PROFILE', 'Hybrid genesis signature profile is unsupported.');
@@ -405,7 +433,7 @@ function validateGenesis(genesis) {
 
 function stateFromGenesis(genesis) {
   const canonical = validateGenesis(genesis);
-  const State = [KO_PROGRAM_FORMAT, AUTHORIZED_FORMAT].includes(canonical.format) ? KoGlobalState : GlobalState;
+  const State = [KO_PROGRAM_FORMAT, AUTHORIZED_FORMAT, FOUNDATION_FORMAT].includes(canonical.format) ? KoGlobalState : GlobalState;
   return new State({
     ...(canonical.deploymentPolicy ? { deploymentPolicy: canonical.deploymentPolicy } : {}),
     networkId: Number(canonical.networkId),
@@ -417,6 +445,8 @@ function stateFromGenesis(genesis) {
 }
 
 module.exports = Object.freeze({
+  FOUNDATION_FORMAT,
+  GENESIS0,
   KO_PROGRAM_FORMAT,
   AUTHORIZED_FORMAT,
   AUTHORIZED_PROTOCOL,

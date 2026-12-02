@@ -3,7 +3,7 @@
 <div align="center">
   <img src="assets/konaet-native-cover.svg" width="100%" alt="Konaet Soberana — tecnologia com identidade própria">
 
-  <p><a href="ECOSYSTEM.md">Ecossistema Konaet</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/">.ko Studio</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/regras.html">Regras .ko</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/autoria.html">Autoria no Bitcoin</a> · <a href="KO-PROGRAM.md">Criar contratos</a> · <a href="https://wa.me/message/43CXZJ7NW2FPDO">Projetos e parcerias</a></p>
+  <p><a href="ECOSYSTEM.md">Ecossistema Konaet</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/">.ko Studio</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/regras.html">Regras .ko</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/genese.html">Gênese 0</a> · <a href="https://7dsol3.github.io/konaet-sovereign-spec/autoria.html">Autoria no Bitcoin</a> · <a href="KO-PROGRAM.md">Criar contratos</a> · <a href="https://wa.me/message/43CXZJ7NW2FPDO">Projetos e parcerias</a></p>
 </div>
 
 # Konaet Soberana
@@ -15,7 +15,7 @@
 no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.10.3 · .ko Studio · Consenso v8**
+**Native Chain · Console 1.11.0 · .ko Studio · Gênese v9**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -84,7 +84,8 @@ entram na raiz antes do voto e da persistência. O console roda quatro
 processos e exporta recibos com certificado de quórum.
 [Usar contratos no consenso](KO-CONSENSUS.md).
 
-Novas redes do console usam a **gênese v8**: permissões de implantação e cotas
+Novas redes do console usam a **gênese v9**, que carrega a [Gênese 0](GENESE-0.md)
+da KONAET. Ela mantém as regras da v8: permissões de implantação e cotas
 por participante ficam comprometidas na gênese e na raiz do estado. Uma conta
 não autorizada não ocupa o catálogo de contratos. Redes v7 existentes mantêm
 suas regras e seus dados; não há migração automática de saldos ou gênese.
@@ -249,7 +250,8 @@ node tools/console.mjs --no-browser
 | Journal de contratos | [store.js](chain/ko-program/store.js) | Persistência exclusiva e replay autenticado |
 | Consenso de contratos v7 | [koState.js](chain/vlock7sin-js/src/koState.js) | Estado e recibos comprometidos na raiz, execução em cada validador e replay WAL |
 | Evento de contrato | [contractEvent.js](chain/vlock7sin-js/src/contractEvent.js) | Envelope e assinatura externa vinculam programa, rede, nonce e raiz global |
-| Gênese v6 | [SovereignGenesis.js](chain/network/sovereign/SovereignGenesis.js) | Vincula fonte e programa `.ko` à identidade da rede |
+| Gênese v9 | [SovereignGenesis.js](chain/network/sovereign/SovereignGenesis.js) | Vincula fonte, programa `.ko` e a Gênese 0 à identidade da rede |
+| Gênese 0 | [Genesis0.js](chain/network/sovereign/Genesis0.js) | Registro inaugural: SHA3-512, assinatura do fundador e bloco do Bitcoin |
 | Persistência | [persistence.js](chain/vlock7sin-js/src/persistence.js) | WAL, snapshots e recuperação do estado |
 | Console | [console.mjs](tools/console.mjs) | Interface HTTP local, transferências assinadas e quatro processos |
 | Operador | [runIndependentValidator.js](chain/scripts/runIndependentValidator.js) | Identidade individual, mTLS e configuração de malha privada |
@@ -285,6 +287,18 @@ npm run ko -- online runtime/SindraRuntime.ko examples/ko-transfer-context.json
 
 O comando `online` executa na API pública e confere o hash do programa
 retornado. [Formato, contexto e comandos](KO-RUNTIME.md).
+
+## Gênese 0
+
+> **The origin is not for sale.** Sovereignty Beyond Value · Soberania além do valor
+
+O bloco 0 da KONAET carrega um registro inaugural, não uma manchete: o
+princípio da rede, o autor Adilson Oliveira (7dsolv), o hash SHA3-512 do texto,
+a assinatura da chave do fundador e o hash do bloco 978470 do Bitcoin, que prova
+que o registro não foi escrito antes dele. O arquivo também foi carimbado pelo
+OpenTimestamps. Toda gênese v9 é obrigada a carregar exatamente este registro.
+[Conferir no navegador](https://7dsol3.github.io/konaet-sovereign-spec/genese.html)
+· [Registro e detalhes](GENESE-0.md)
 
 ## Autoria registrada no Bitcoin
 

@@ -1,3 +1,23 @@
+KONAET 1.11.0 / Gênese 0 e gênese v9
+
+- **Gênese 0**: registro inaugural da KONAET em `docs/autoria/genesis-0.json`.
+  Princípio *Sovereignty Beyond Value*, mensagem *The origin is not for sale.*,
+  manifesto do fundador, autor Adilson Oliveira (7dsolv), hash SHA3-512 e
+  assinatura Ed25519 da chave do fundador (a mesma da Autoria Konaet), feita no
+  computador dele. Cita o hash do bloco 978470 do Bitcoin (não antes de) e as
+  provas de autoria anteriores. Carimbado pelo OpenTimestamps.
+- **Gênese v9** (`konaet-sovereign-genesis-v9-foundation`): regras da v8 mais o
+  campo `foundation`. Os nós só aceitam a Gênese 0 oficial, fixada em
+  `chain/network/sovereign/genesis-0.json`; origem diferente, ausente ou
+  alterada é recusada. Redes novas do console nascem na v9. Redes v8 existentes
+  continuam válidas.
+- Página `docs/genese.html`: refaz no navegador o SHA3-512, o endereço e a
+  assinatura do fundador, compara a chave com a da Autoria Konaet, consulta o
+  bloco 978470 e lê o carimbo.
+- Módulos `chain/network/sovereign/Genesis0.js` e `docs/genese-0.mjs`; testes
+  `tests/genesis-0.test.cjs` e `tests/genese-0-browser.test.mjs`. Documento
+  `GENESE-0.md`.
+
 KONAET 1.10.3 / registro nativo ancorado no Bitcoin
 
 - O registro `docs/autoria/registro-konaet.json` foi carimbado pelo
