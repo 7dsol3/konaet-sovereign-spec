@@ -1,3 +1,13 @@
+KONAET 1.11.1 / Gênese 0 gravada no Bitcoin
+
+- O carimbo da Gênese 0 (`docs/autoria/genesis-0.json.ots`) foi confirmado no
+  Bitcoin: bloco 978481 (2026-12-02 14:05:07 UTC) pelos calendários alice e bob
+  do OpenTimestamps, e bloco 978495 pelo finney. Com o bloco 978470 citado no
+  próprio registro, a origem fica presa entre dois blocos do Bitcoin.
+- A página da Gênese 0 mostra "Não depois de: bloco 978481", confere a raiz
+  Merkle de cada bloco e recusa comprovante que aponte outro bloco.
+- Teste novo com as raízes Merkle dos blocos 978481 e 978495.
+
 KONAET 1.11.0 / Gênese 0 e gênese v9
 
 - **Gênese 0**: registro inaugural da KONAET em `docs/autoria/genesis-0.json`.
