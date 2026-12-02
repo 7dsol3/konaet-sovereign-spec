@@ -1,5 +1,8 @@
 # Autoria registrada no Bitcoin e na rede Konaet
 
+A [Gênese 0](GENESE-0.md) da KONAET, assinada em 2 de dezembro de 2026, cita
+estas provas de autoria e é assinada pela mesma chave.
+
 **Ecossistema Konaet · Adilson Oliveira (7dsolv / 7dsol3)**
 
 Em 1º de dezembro de 2026, o código do ecossistema Konaet foi resumido em um
