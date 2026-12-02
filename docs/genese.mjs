@@ -47,6 +47,8 @@ async function carimbo(bytes, otsBytes) {
     if (found.merkleRoot !== expectedMerkleRoot(point)) return { state: false, text: `O bloco ${point.height} não confere com o comprovante.` };
     first ??= { height: point.height, time: found.time, source: found.source };
   }
+  const esperado = Number(document.querySelector('#g-anchor')?.textContent);
+  if (esperado && first.height !== esperado) return { state: false, text: `O comprovante aponta o bloco ${first.height}, não o ${esperado} desta página.` };
   return { state: true, first, text: `Gravado no Bitcoin: o arquivo já existia no bloco ${first.height} (${brasilia.format(new Date(first.time * 1000))}); ${points.length} de ${points.length} blocos conferidos (${first.source}).` };
 }
 
@@ -79,7 +81,9 @@ async function verify() {
     }, null, 2);
     if (!resultado.ok || erroBitcoin || selo.state === false) throw Error('Um passo não confere. Veja a lista abaixo.');
     $('#g-title').textContent = selo.state === true ? 'Confirmado' : 'Confirmado · carimbo a caminho';
-    $('#g-message').textContent = `O texto, o SHA3-512 e a assinatura do fundador conferem, e a Gênese 0 não foi escrita antes do bloco ${registro.bitcoin_not_before.height} do Bitcoin. Cada passo foi refeito neste navegador.`;
+    $('#g-message').textContent = selo.state === true
+      ? `O texto, o SHA3-512 e a assinatura do fundador conferem. A Gênese 0 foi escrita entre os blocos ${registro.bitcoin_not_before.height} e ${selo.first.height} do Bitcoin. Cada passo foi refeito neste navegador.`
+      : `O texto, o SHA3-512 e a assinatura do fundador conferem, e a Gênese 0 não foi escrita antes do bloco ${registro.bitcoin_not_before.height} do Bitcoin. Cada passo foi refeito neste navegador.`;
   } catch (error) {
     panel.dataset.state = 'error';
     $('#g-title').textContent = 'Não foi possível confirmar';

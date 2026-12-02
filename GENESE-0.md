@@ -27,7 +27,7 @@ anteriores. Arquivo: [`docs/autoria/genesis-0.json`](docs/autoria/genesis-0.json
 | Não antes de | bloco 978470 do Bitcoin, `000000000000000000011f4a919652f9ab74ad05d3dc252f550576adfca6a712` |
 | SHA3-512 | `3b1b686a22492bd6852ff15b82bea7d9b8c0cd6f86eb4ab6933d2b3175749634` `0f109c527108142082653bf7f8524a2e1b2c20da6abee1913d220131eb3f8554` |
 | Assinatura | Ed25519 da chave do fundador |
-| Carimbo | OpenTimestamps: [`genesis-0.json.ots`](docs/autoria/genesis-0.json.ots) |
+| Não depois de | bloco 978481 do Bitcoin (2026-12-02 14:05:07 UTC), também no 978495, pelo OpenTimestamps: [`genesis-0.json.ots`](docs/autoria/genesis-0.json.ots) |
 
 A assinatura foi feita no computador do fundador; a chave não saiu de lá.
 
@@ -47,9 +47,13 @@ navegador: [genese-0.mjs](docs/genese-0.mjs).
 
 - **Não antes de:** o registro contém o hash do bloco 978470, que ninguém
   conhecia antes de o bloco ser minerado (2026-12-02 13:01:20 UTC).
-- **Não depois de:** o arquivo foi carimbado pelo OpenTimestamps. Quando o
-  carimbo entra num bloco do Bitcoin, fica provado que o registro já existia
-  nessa data.
+- **Não depois de:** o arquivo foi carimbado pelo OpenTimestamps e entrou no
+  bloco 978481 (2026-12-02 14:05:07 UTC; raiz Merkle
+  `38c92d4b24be59fee669f237bcc3e6b4654c2f621589b3e2c9431975297168af`) e no
+  978495. O registro já existia nesse momento.
+
+A Gênese 0 foi escrita entre 10:01 e 11:05 de 2 de dezembro de 2026, em
+Brasília, e isso se confere só com o Bitcoin.
 
 ## Na rede: gênese v9
 

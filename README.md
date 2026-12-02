@@ -15,7 +15,7 @@
 no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.11.0 · .ko Studio · Gênese v9**
+**Native Chain · Console 1.11.1 · .ko Studio · Gênese v9**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -295,8 +295,9 @@ retornado. [Formato, contexto e comandos](KO-RUNTIME.md).
 O bloco 0 da KONAET carrega um registro inaugural, não uma manchete: o
 princípio da rede, o autor Adilson Oliveira (7dsolv), o hash SHA3-512 do texto,
 a assinatura da chave do fundador e o hash do bloco 978470 do Bitcoin, que prova
-que o registro não foi escrito antes dele. O arquivo também foi carimbado pelo
-OpenTimestamps. Toda gênese v9 é obrigada a carregar exatamente este registro.
+que o registro não foi escrito antes dele. O arquivo foi carimbado pelo
+OpenTimestamps e entrou no bloco 978481: a origem fica presa entre dois blocos
+do Bitcoin. Toda gênese v9 é obrigada a carregar exatamente este registro.
 [Conferir no navegador](https://7dsol3.github.io/konaet-sovereign-spec/genese.html)
 · [Registro e detalhes](GENESE-0.md)
 
