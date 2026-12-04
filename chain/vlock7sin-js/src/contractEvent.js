@@ -61,7 +61,7 @@ class ContractEvent {
     const event = new ContractEvent({ ...this.#body, signature: sign(key, this.unsignedBytes()).toString('hex') });
     event.assertValid({ expectedNetworkId: this.networkId }); return event;
   }
-  assertValid({ expectedNetworkId, expectedStateSuite = 1 } = {}) {
+  assertValid({ expectedNetworkId = this.networkId, expectedStateSuite = 1 } = {}) {
     check(this.networkId === expectedNetworkId && expectedStateSuite === this.stateSuite, 'contract event network or state suite mismatch');
     check(this.signed && verify(this.senderPublicKey, this.unsignedBytes(), Buffer.from(this.#signature, 'hex')), 'invalid outer contract signature');
     check(verify(this.senderPublicKey, Buffer.from(messages.signingText(this.#body.envelope.schema, this.#body.envelope.publicKey, this.#body.envelope.payload)), Buffer.from(this.#body.envelope.signature, 'hex')), 'invalid inner contract signature');

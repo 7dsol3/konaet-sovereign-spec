@@ -15,7 +15,7 @@
 proposta no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.13.0 · .ko Studio · Gênese v10**
+**Native Chain · Console 1.14.0 · .ko Studio · Gênese v10**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -35,6 +35,15 @@ e um console que inicia quatro processos validadores no seu computador.
 [Releases](https://github.com/7dsol3/konaet-sovereign-spec/releases)
 
 ![Mapa de alto nível: regras .ko, validação, VLOCK7SIN e estado; Money DNA e ativos com identidades próprias.](assets/konaet-architecture.svg)
+
+## Edição 1.14: assinatura híbrida obrigatória
+
+- **[Ed25519 + ML-DSA-65 em toda transação da v10](ASSINATURA-HIBRIDA.md):**
+  transferências, contratos e conversão levam as duas assinaturas sobre os
+  mesmos bytes, presas à rede, à conta e ao nonce.
+- **Conta presa à sua chave pós-quântica:** o estado guarda a identidade híbrida
+  da primeira transação de cada conta. Uma Ed25519 roubada com outra ML-DSA-65
+  é recusada. Os validadores ainda assinam os fechamentos só com Ed25519.
 
 ## Edição 1.13: conversão BTC → KoBTC → SND
 

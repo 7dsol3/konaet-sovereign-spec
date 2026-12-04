@@ -24,7 +24,6 @@ const mainnet = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/bitcoi
 const H = mainnet.headers;
 const official = JSON.parse(fs.readFileSync(path.join(root, 'chain/network/sovereign/genesis-0.json'), 'utf8'));
 const nativePolicy = compileKoPolicy(fs.readFileSync(path.join(root, 'chain/contracts-ko/SindraRuntime.ko'), 'utf8'));
-const RESERVE = 200_000_000_000_000_000n; // 200 milhões de SND, só para os testes
 
 const time = (height) => spv.parseHeader(H[height]).time;
 const mainnetCheckpoint = (height, periodStart) => ({
@@ -94,70 +93,7 @@ test('mainnet real: a prova .ots do selo pós-quântico confirma no bloco 978691
 
 // ----- Rede v10 no perfil regtest -----
 
-function v10({ chain = new R.RegtestChain(), rate = { model: 'fixed', sndAtomicPerBtc: '1000000000000' }, reserve = RESERVE, confirmations = 6, relayWindow = 144 } = {}) {
-  const validators = Array.from({ length: 4 }, () => vcrypto.IdentityKeypair.generate());
-  const founder = vcrypto.IdentityKeypair.generate();
-  const options = {
-    format: CONVERSION_FORMAT, contractRuntime: AUTHORIZED_PROFILE, networkId: 77110780, createdAt: '2026-12-04T20:00:00.000Z', threshold: 3,
-    nativePolicy,
-    deploymentPolicy: { schema: 'konaet.contract-deployment-policy.v1', deployers: [{ address: founder.address(), maxContracts: 1 }] },
-    validators: validators.map((key, index) => ({ id: `validator-${index}`, publicKey: key.publicBytes() })),
-    allocations: [{ address: founder.address(), amountAtomic: UNIT.initialSupplyAtomic - reserve }, { address: RESERVE_ADDRESS, amountAtomic: reserve }],
-    parameters: { maxActs: 64, maxBytes: 262144, stateSyncChunk: 2, messageRateLimit: 512 },
-    foundation: official,
-    conversion: { schema: conv.SCHEMA, bitcoinNetwork: 'regtest', checkpoint: chain.checkpoint, relayWindow, confirmations, minimumSats: '10000', reserveAtomic: reserve.toString(), rate },
-  };
-  const genesis = createGenesis(options);
-  const ledger = new VlockLedger({ state: stateFromGenesis(genesis), protocolVersion: CONVERSION_PROTOCOL, nativePolicy: genesis.nativePolicy });
-  return { chain, genesis, ledger, options, founder, relayer: vcrypto.IdentityKeypair.generate() };
-}
-
-function event(ledger, sender, kind, payload) {
-  const state = ledger.getState();
-  return createBtcEvent({ kind, payload, networkId: ledger.networkId, publicKey: sender.publicBytes(), sequence: state.sequence + 1n,
-    nonce: state.getNonce(sender.address()) + 1n, previousRoot: state.root() }).sign(sender);
-}
-
-function run(net, kind, payload, sender = net.relayer) {
-  net.ledger.submitAct(event(net.ledger, sender, kind, payload));
-  net.ledger.closeConstellation();
-  return net.ledger.getState();
-}
-
-function headers(net, blocks) { return run(net, KINDS.HEADERS, { headers: blocks.map((b) => b.header) }); }
-
-function mineMany(chain, count) { return Array.from({ length: count }, () => chain.next()); }
-
-function registry(net) { return net.ledger.getState().conversion; }
-
-/** Carimba o arquivo de abertura, confirma 6 blocos e abre a rede. */
-function open(net) {
-  const digest = createHash('sha256').update(conv.openingFile(registry(net).paramsHash)).digest();
-  const stamp = R.stampTransaction(digest);
-  const block = net.chain.next({ txs: [stamp] });
-  headers(net, [block, ...mineMany(net.chain, 5)]);
-  const proof = R.otsProof({ digest, txHex: stamp, branch: block.branches[1], index: 1, height: block.height });
-  run(net, KINDS.OPEN, { ots: proof });
-  return { block, proof };
-}
-
-function kntc(net, destination, sats, { tag = registry(net).networkTag, extra = [] } = {}) {
-  const payload = conv.encodePayload({ networkTag: tag, destination });
-  return R.transaction([{ value: sats, script: conv.outputScript(payload) }, { value: 5000n, script: R.p2wpkh() }, ...extra]);
-}
-
-/** Minera o bloco com a transação de conversão e mais 5, e envia os cabeçalhos. */
-function confirm(net, tx) {
-  const block = net.chain.next({ txs: [tx] });
-  headers(net, [block, ...mineMany(net.chain, 5)]);
-  return block;
-}
-
-function convertPayload(net, block, index, destination) {
-  return { ...net.chain.proof(block, index), destination };
-}
-
-function supply(state) { return state.entries().reduce((sum, row) => sum + row.balance, 0n); }
+const { v10, event, submitBtc, run, headers, mineMany, registry, open, kntc, confirm, convertPayload, supply, RESERVE } = require('./helpers/konaetV10');
 
 test('v10: a gênese leva a conversão, a reserva sem chave e muda a identidade da rede', () => {
   const net = v10();
@@ -184,20 +120,20 @@ test('ataques: rede fechada, abertura com prova errada, abertura repetida', () =
   const net = v10();
   const tx = kntc(net, net.founder.address(), 1_000_000n);
   const early = confirm(net, tx);
-  assert.throws(() => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.CONVERT, convertPayload(net, early, 1, net.founder.address()))), { code: 'NETWORK_NOT_OPEN' });
+  assert.throws(() => submitBtc(net.ledger, net.relayer, KINDS.CONVERT, convertPayload(net, early, 1, net.founder.address())), { code: 'NETWORK_NOT_OPEN' });
   // Prova .ots de outro arquivo não abre a rede.
   const wrong = createHash('sha256').update('outro arquivo').digest();
   const stamp = R.stampTransaction(wrong);
   const block = net.chain.next({ txs: [stamp] });
   headers(net, [block, ...mineMany(net.chain, 5)]);
   const wrongProof = R.otsProof({ digest: wrong, txHex: stamp, branch: block.branches[1], index: 1, height: block.height });
-  assert.throws(() => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.OPEN, { ots: wrongProof })), { code: 'OPENING_PROOF_INVALID' });
+  assert.throws(() => submitBtc(net.ledger, net.relayer, KINDS.OPEN, { ots: wrongProof }), { code: 'OPENING_PROOF_INVALID' });
   open(net);
   assert.equal(registry(net).opened, true);
   const again = open.bind(null, net);
   assert.throws(again, { code: 'ALREADY_OPEN' });
   // Queima feita antes da abertura não converte.
-  assert.throws(() => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.CONVERT, convertPayload(net, early, 1, net.founder.address()))), { code: 'CONVERSION_BEFORE_OPENING' });
+  assert.throws(() => submitBtc(net.ledger, net.relayer, KINDS.CONVERT, convertPayload(net, early, 1, net.founder.address())), { code: 'CONVERSION_BEFORE_OPENING' });
 });
 
 test('conversão na taxa fixa: lote de KoBTC com origem, SND da reserva e oferta total intacta', () => {
@@ -226,7 +162,7 @@ test('ataques: saída repetida, rede errada, duas saídas KNTC, destino desviado
   const thief = vcrypto.IdentityKeypair.generate();
   const good = confirm(net, kntc(net, holder, 1_000_000n));
   const reject = (block, index, destination, code, sender = net.relayer) => assert.throws(
-    () => net.ledger.submitAct(event(net.ledger, sender, KINDS.CONVERT, convertPayload(net, block, index, destination))), { code });
+    () => submitBtc(net.ledger, sender, KINDS.CONVERT, convertPayload(net, block, index, destination)), { code });
   // Terceiro copia a prova e troca o destino: recusado; enviando com o destino certo, o valor vai para o dono.
   reject(good, 1, thief.address(), 'CONVERSION_DESTINATION_MISMATCH', thief);
   run(net, KINDS.CONVERT, convertPayload(net, good, 1, holder), thief);
@@ -254,7 +190,7 @@ test('ataques: prova Merkle falsa, transação de 64 bytes, transação do miner
   const tx = kntc(net, holder, 1_000_000n);
   const block = net.chain.next({ txs: [tx] });
   headers(net, [block, ...mineMany(net.chain, 4)]);
-  const submit = (payload) => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.CONVERT, { ...payload, destination: holder }));
+  const submit = (payload) => submitBtc(net.ledger, net.relayer, KINDS.CONVERT, { ...payload, destination: holder });
   assert.throws(() => submit(net.chain.proof(block, 1)), { code: 'BTC_UNCONFIRMED' }, '5 confirmações não bastam');
   headers(net, mineMany(net.chain, 1));
   const proof = net.chain.proof(block, 1);
@@ -284,14 +220,14 @@ test('ataques: cabeçalhos sem trabalho, lote gigante e cabeçalho que não liga
   const tip = net.chain.next();
   const bad = R.unmined({ prevHash: tip.hash, merkleRoot: '11'.repeat(32), time: tip.time + 600 });
   headers(net, [tip]);
-  assert.throws(() => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.HEADERS, { headers: [bad] })), { code: 'BTC_HEADERS_INVALID' });
+  assert.throws(() => submitBtc(net.ledger, net.relayer, KINDS.HEADERS, { headers: [bad] }), { code: 'BTC_HEADERS_INVALID' });
   const orphan = R.mine({ prevHash: '22'.repeat(32), merkleRoot: '11'.repeat(32), time: tip.time + 600 });
-  assert.throws(() => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.HEADERS, { headers: [orphan] })), { code: 'BTC_HEADERS_INVALID' });
+  assert.throws(() => submitBtc(net.ledger, net.relayer, KINDS.HEADERS, { headers: [orphan] }), { code: 'BTC_HEADERS_INVALID' });
   const slow = R.mine({ prevHash: tip.hash, merkleRoot: '11'.repeat(32), time: tip.time - 6000 });
-  assert.throws(() => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.HEADERS, { headers: [slow] })), { code: 'BTC_HEADERS_INVALID' });
+  assert.throws(() => submitBtc(net.ledger, net.relayer, KINDS.HEADERS, { headers: [slow] }), { code: 'BTC_HEADERS_INVALID' });
   assert.throws(() => event(net.ledger, net.relayer, KINDS.HEADERS, { headers: Array(MAX_HEADERS + 1).fill(tip.header) }), /headers per event/);
   assert.throws(() => registry(net).relay.addHeaders(Array(2017).fill(tip.header)), { code: 'PROOF_TOO_LARGE' });
-  assert.throws(() => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.OPEN, { ots: 'ab'.repeat(20000) })), /opening proof|byte limit/);
+  assert.throws(() => submitBtc(net.ledger, net.relayer, KINDS.OPEN, { ots: 'ab'.repeat(20000) }), /opening proof|byte limit/);
 });
 
 test('janela proporcional: SND só depois da janela, dividido pelo BTC convertido, sem pagar duas vezes', () => {
@@ -309,12 +245,12 @@ test('janela proporcional: SND só depois da janela, dividido pelo BTC convertid
   assert.equal(net.ledger.getState().getBalance(alice), 0n, 'nada é pago durante a janela');
   assert.equal(registry(net).windowSats, 40_000_000n);
   const outpointA = `${a.txids[1]}:0`;
-  assert.throws(() => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.CLAIM, { outpoint: outpointA, destination: alice })), { code: 'CLAIM_TOO_EARLY' });
+  assert.throws(() => submitBtc(net.ledger, net.relayer, KINDS.CLAIM, { outpoint: outpointA, destination: alice }), { code: 'CLAIM_TOO_EARLY' });
   // Depois da janela, mais 144 blocos: nenhuma prova da janela cabe mais no observador.
   while (net.chain.tip.height - 144 <= start + 20) headers(net, mineMany(net.chain, Math.min(200, start + 20 + 145 - net.chain.tip.height)));
   const late = confirm(net, kntc(net, alice, 50_000_000n));
-  assert.throws(() => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.CONVERT, convertPayload(net, late, 1, alice))), { code: 'CONVERSION_OUTSIDE_WINDOW' });
-  assert.throws(() => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.CLAIM, { outpoint: outpointA, destination: bob })), { code: 'CONVERSION_DESTINATION_MISMATCH' });
+  assert.throws(() => submitBtc(net.ledger, net.relayer, KINDS.CONVERT, convertPayload(net, late, 1, alice)), { code: 'CONVERSION_OUTSIDE_WINDOW' });
+  assert.throws(() => submitBtc(net.ledger, net.relayer, KINDS.CLAIM, { outpoint: outpointA, destination: bob }), { code: 'CONVERSION_DESTINATION_MISMATCH' });
   run(net, KINDS.CLAIM, { outpoint: outpointA, destination: alice });
   run(net, KINDS.CLAIM, { outpoint: `${b.txids[1]}:0`, destination: bob });
   const state = net.ledger.getState();
@@ -322,7 +258,7 @@ test('janela proporcional: SND só depois da janela, dividido pelo BTC convertid
   assert.equal(state.getBalance(bob), RESERVE / 4n);
   assert.equal(state.getBalance(RESERVE_ADDRESS), 0n);
   assert.equal(supply(state), UNIT.initialSupplyAtomic);
-  assert.throws(() => net.ledger.submitAct(event(net.ledger, net.relayer, KINDS.CLAIM, { outpoint: outpointA, destination: alice })), { code: 'CLAIM_REPLAY' });
+  assert.throws(() => submitBtc(net.ledger, net.relayer, KINDS.CLAIM, { outpoint: outpointA, destination: alice }), { code: 'CLAIM_REPLAY' });
 });
 
 test('reserva esgotada na taxa fixa: o lote fica registrado e recebe só o que resta', () => {
@@ -347,7 +283,7 @@ test('reinício: o snapshot do ledger guarda o observador, a abertura e as saíd
   assert.equal(restored.root, net.ledger.root);
   const reg = restored.getState().conversion;
   assert.equal(reg.opened, true); assert.equal(reg.lotCount, 1);
-  assert.throws(() => restored.submitAct(event(restored, net.relayer, KINDS.CONVERT, convertPayload(net, block, 1, holder))), { code: 'CONVERSION_REPLAY' });
+  assert.throws(() => submitBtc(restored, net.relayer, KINDS.CONVERT, convertPayload(net, block, 1, holder)), { code: 'CONVERSION_REPLAY' });
 });
 
 test('a v9 continua igual: transações da conversão são recusadas sem a gênese v10', () => {
@@ -357,7 +293,7 @@ test('a v9 continua igual: transações da conversão são recusadas sem a gêne
   const { AUTHORIZED_PROTOCOL } = require('../src/koConsensusProfile');
   const ledger = new VlockLedger({ state: stateFromGenesis(v9), protocolVersion: AUTHORIZED_PROTOCOL, nativePolicy: v9.nativePolicy });
   assert.equal(v9.format, 'konaet-sovereign-genesis-v9-foundation');
-  assert.throws(() => ledger.submitAct(event(ledger, net.relayer, KINDS.HEADERS, { headers: [net.chain.next().header] })), { code: 'BTC_CONVERSION_NOT_ACTIVE' });
+  assert.throws(() => submitBtc(ledger, net.relayer, KINDS.HEADERS, { headers: [net.chain.next().header] }), { code: 'BTC_CONVERSION_NOT_ACTIVE' });
 });
 
 test('saída KNTC: formato, endereço canônico e script de push único', () => {

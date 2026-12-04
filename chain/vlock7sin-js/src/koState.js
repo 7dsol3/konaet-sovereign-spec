@@ -15,6 +15,21 @@ const AUTHORIZED_DOMAIN = Buffer.from('VLOCK7SIN/KO-STATE/v2\0', 'ascii');
 // v10: estado com a conversão BTC -> KoBTC -> SND (observador Bitcoin, abertura, lotes e reserva).
 const CONVERSION_DOMAIN = Buffer.from('VLOCK7SIN/KO-STATE/v3-btc-conversion\0', 'ascii');
 const CONVERSION_STATE_FORMAT = 'vlock7sin-ko-state-v3';
+// v10: cada conta fica presa à impressão digital da sua identidade híbrida (Ed25519 + ML-DSA-65) na
+// primeira transação. Depois disso, uma Ed25519 roubada com outra ML-DSA não assina pela conta.
+function normalizeBindings(input) {
+  if (input == null) return null;
+  if (!Array.isArray(input) && !(input instanceof Map)) fail('Identity bindings must be a list.', 'HYBRID_BINDINGS_INVALID');
+  const map = new Map();
+  for (const row of input instanceof Map ? input.entries() : input) {
+    const [address, fingerprint] = Array.isArray(row) ? row : [row?.address, row?.fingerprint];
+    if (typeof address !== 'string' || !/^v7[a-z2-7]{32}$/.test(address) || typeof fingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(fingerprint)
+      || map.has(address)) fail('Identity bindings must map unique v7 addresses to 64-hex fingerprints.', 'HYBRID_BINDINGS_INVALID');
+    map.set(address, fingerprint);
+  }
+  return map;
+}
+function bindingsJson(map) { return [...map.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([address, fingerprint]) => ({ address, fingerprint })); }
 function conversionOf(input) {
   if (input == null) return null;
   return input instanceof ConversionRegistry ? input : ConversionRegistry.fromSnapshot(input);
@@ -38,12 +53,14 @@ function contractRecord(input, networkId) {
   const record = freeze({ artifact, state }); knownRecords.add(record); return record;
 }
 class KoGlobalState extends GlobalState {
-  #contracts; #receipts; #deploymentPolicy; #conversion; #executionCache = new WeakMap();
+  #contracts; #receipts; #deploymentPolicy; #conversion; #bindings; #bindingsRoot = null; #executionCache = new WeakMap();
   constructor(options = {}) {
     super(options.baseState ? baseOptions(options.baseState) : options);
     this.#deploymentPolicy = options.deploymentPolicy == null ? null : normalizeDeploymentPolicy(options.deploymentPolicy);
     this.#conversion = conversionOf(options.conversion);
     if (this.#conversion && !this.#deploymentPolicy) fail('The conversion state extends the v9 contract admission state.');
+    this.#bindings = normalizeBindings(options.identityBindings);
+    if (Boolean(this.#bindings) !== Boolean(this.#conversion)) fail('The v10 state carries the conversion and the hybrid identity bindings together.');
     const contracts = options.contracts ?? [];
     if (!Array.isArray(contracts) || contracts.length > PROFILE.contracts) fail('Contract count exceeds profile.');
     this.#contracts = new Map(); let previous = null;
@@ -67,6 +84,20 @@ class KoGlobalState extends GlobalState {
   get contractRuntimeHash() { return this.#deploymentPolicy ? AUTHORIZED_PROFILE_HASH : PROFILE_HASH; }
   get deploymentPolicy() { return this.#deploymentPolicy; }
   get conversion() { return this.#conversion; }
+  get identityBindings() { return this.#bindings ? new Map(this.#bindings) : null; }
+  identityFingerprint(address) { return this.#bindings?.get(address) ?? null; }
+  /** Recusa ato sem identidade híbrida ou com outra identidade que não a já ligada à conta. */
+  assertIdentityBinding(address, fingerprint) {
+    if (!this.#bindings) return;
+    if (typeof fingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(fingerprint)) fail('This network requires Ed25519 and ML-DSA-65 on every transaction.', 'HYBRID_AUTHORIZATION_REQUIRED');
+    const bound = this.#bindings.get(address);
+    if (bound && bound !== fingerprint) fail('This account is bound to another post-quantum identity.', 'HYBRID_IDENTITY_MISMATCH');
+  }
+  identityBindingsRoot() {
+    if (!this.#bindings) return null;
+    if (!this.#bindingsRoot) this.#bindingsRoot = sha3(Buffer.concat([Buffer.from('VLOCK7SIN/HYBRID-ACCOUNT-BINDINGS/v1\0'), canonicalBytes(bindingsJson(this.#bindings))]));
+    return Buffer.from(this.#bindingsRoot);
+  }
   contracts() { return Object.freeze([...this.#contracts.values()]); }
   contract(id) { return this.#contracts.get(id) ?? null; }
   receipts() { return this.#receipts; }
@@ -74,15 +105,15 @@ class KoGlobalState extends GlobalState {
     ({ contractId: state.contractId, programSha256: artifact.programSha256, sourceSha256: artifact.sourceSha256, stateRoot: state.stateRoot })))])); }
   receiptsRoot() { return sha3(Buffer.concat([Buffer.from('VLOCK7SIN/KO-RECEIPTS/v1\0'), canonicalBytes(this.#receipts)])); }
   commitmentBytes() { return Buffer.concat([this.#conversion ? CONVERSION_DOMAIN : this.#deploymentPolicy ? AUTHORIZED_DOMAIN : DOMAIN, sha3(super.commitmentBytes()), this.contractsRoot(), this.receiptsRoot(),
-    ...(this.#deploymentPolicy ? [Buffer.from(deploymentPolicyHash(this.#deploymentPolicy), 'hex')] : []), ...(this.#conversion ? [this.#conversion.root()] : [])]); }
+    ...(this.#deploymentPolicy ? [Buffer.from(deploymentPolicyHash(this.#deploymentPolicy), 'hex')] : []), ...(this.#conversion ? [this.#conversion.root(), this.identityBindingsRoot()] : [])]); }
   canonicalBytes() { return canonicalBytes(this.snapshot()); }
   #accounts() { return new GlobalState(baseOptions(this)); }
-  clone() { return new KoGlobalState({ baseState: this, contracts: this.contracts(), receipts: this.#receipts, deploymentPolicy: this.#deploymentPolicy, conversion: this.#conversion }); }
+  clone() { return new KoGlobalState({ baseState: this, contracts: this.contracts(), receipts: this.#receipts, deploymentPolicy: this.#deploymentPolicy, conversion: this.#conversion, identityBindings: this.#bindings }); }
   createInclusionProof(address) { return this.#wrapProof(this.#accounts().createInclusionProof(address)); }
   createAbsenceProof(address) { return this.#wrapProof(this.#accounts().createAbsenceProof(address)); }
   #wrapProof(accountProof) { return freeze({ format: this.#conversion ? 'vlock7sin-ko-account-proof-v3' : this.#deploymentPolicy ? 'vlock7sin-ko-account-proof-v2' : 'vlock7sin-ko-account-proof-v1', accountProof,
     ...(this.#deploymentPolicy ? { deploymentPolicyHash: deploymentPolicyHash(this.#deploymentPolicy) } : {}),
-    ...(this.#conversion ? { conversionRoot: this.#conversion.root().toString('hex') } : {}),
+    ...(this.#conversion ? { conversionRoot: this.#conversion.root().toString('hex'), identityBindingsRoot: this.identityBindingsRoot().toString('hex') } : {}),
     contractsRoot: this.contractsRoot().toString('hex'), receiptsRoot: this.receiptsRoot().toString('hex'), stateRoot: this.root().toString('hex') }); }
   validateContractEvent(event) {
     if (!(event instanceof ContractEvent)) fail('Typed contract event required.');
@@ -105,8 +136,9 @@ class KoGlobalState extends GlobalState {
     this.#executionCache.set(event, receipt);
     return receipt;
   }
-  applyConstellation(eventLikes) {
+  applyConstellation(eventLikes, context = undefined) {
     if (!Array.isArray(eventLikes) || !eventLikes.length || eventLikes.length > PROFILE.actsPerClosure) fail('Invalid closure event count.');
+    const bindings = this.#bindings ? new Map(this.#bindings) : null;
     const events = eventLikes.map(normalizeAct).sort((a, b) => Buffer.compare(a.id(), b.id()));
     const resources = new Set(), ids = new Set(), receipts = [], contracts = new Map(this.#contracts), accounts = this.#accounts();
     let conversion = this.#conversion;
@@ -115,6 +147,11 @@ class KoGlobalState extends GlobalState {
       event.assertValid({ expectedNetworkId: this.networkId, expectedStateSuite: this.suite });
       if (!event.previousRoot.equals(this.root()) || event.sequence !== this.sequence + 1n || event.nonce !== this.getNonce(event.senderAddress) + 1n) fail('Event root, sequence or nonce mismatch.');
       const id = event.id().toString('hex'); if (ids.has(id)) fail('Duplicate event.'); ids.add(id);
+      if (bindings) {
+        const fingerprint = context?.fingerprints?.get(id);
+        this.assertIdentityBinding(event.senderAddress, fingerprint);
+        bindings.set(event.senderAddress, fingerprint);
+      }
       const locks = event instanceof ContractEvent || event instanceof BtcEvent ? event.locks.write
         : [`account:${event.senderAddress}`, `account:${event.receiverAddress}`, `nonce:${event.senderAddress}`];
       for (const resource of locks) { if (resources.has(resource)) fail('Conflicting event resources.'); resources.add(resource); }
@@ -145,20 +182,20 @@ class KoGlobalState extends GlobalState {
     const writer = new BinaryWriter(LIMITS.RECORD_BYTES); writer.write(this.replayRoot).u16(events.length);
     for (const event of events) writer.write(event.id()).write(event.transitionTrace());
     const nextBase = new GlobalState({ ...baseOptions(accounts), sequence: this.sequence + 1n, replayRoot: domainHash(DOMAINS.REPLAY, writer.finish()) });
-    return new KoGlobalState({ baseState: nextBase, contracts: [...contracts.values()].sort((a, b) => compareUtf8(a.state.contractId, b.state.contractId)), receipts, deploymentPolicy: this.#deploymentPolicy, conversion });
+    return new KoGlobalState({ baseState: nextBase, contracts: [...contracts.values()].sort((a, b) => compareUtf8(a.state.contractId, b.state.contractId)), receipts, deploymentPolicy: this.#deploymentPolicy, conversion, identityBindings: bindings });
   }
   snapshot() { return freeze({ format: this.#conversion ? CONVERSION_STATE_FORMAT : this.#deploymentPolicy ? AUTHORIZED_PROFILE.stateFormat : PROFILE.stateFormat,
-    ...(this.#deploymentPolicy ? { deploymentPolicy: this.#deploymentPolicy } : {}), ...(this.#conversion ? { conversion: this.#conversion.snapshot() } : {}),
+    ...(this.#deploymentPolicy ? { deploymentPolicy: this.#deploymentPolicy } : {}), ...(this.#conversion ? { conversion: this.#conversion.snapshot(), identityBindings: bindingsJson(this.#bindings) } : {}),
     accountState: this.#accounts().snapshot(), contracts: this.contracts(), receipts: this.#receipts,
     contractsRoot: this.contractsRoot().toString('hex'), receiptsRoot: this.receiptsRoot().toString('hex'), root: this.root().toString('hex') }); }
   static fromSnapshot(snapshot) {
     const converting = snapshot?.format === CONVERSION_STATE_FORMAT;
     const authorized = converting || snapshot?.format === AUTHORIZED_PROFILE.stateFormat;
-    exact(snapshot, ['format', 'accountState', 'contracts', 'receipts', 'contractsRoot', 'receiptsRoot', 'root', ...(authorized ? ['deploymentPolicy'] : []), ...(converting ? ['conversion'] : [])]);
+    exact(snapshot, ['format', 'accountState', 'contracts', 'receipts', 'contractsRoot', 'receiptsRoot', 'root', ...(authorized ? ['deploymentPolicy'] : []), ...(converting ? ['conversion', 'identityBindings'] : [])]);
     if ((!authorized && snapshot.format !== PROFILE.stateFormat) || snapshot.accountState?.format !== 'vlock7sin-state-js-v1') fail('Unsupported state snapshot.');
     const baseState = require('./ledger').stateFromSnapshot(snapshot.accountState); // eslint-disable-line global-require
     const state = new KoGlobalState({ baseState, contracts: snapshot.contracts, receipts: snapshot.receipts, deploymentPolicy: snapshot.deploymentPolicy,
-      conversion: converting ? ConversionRegistry.fromSnapshot(snapshot.conversion) : null });
+      conversion: converting ? ConversionRegistry.fromSnapshot(snapshot.conversion) : null, identityBindings: converting ? snapshot.identityBindings : null });
     if (!canonicalBytes(state.snapshot()).equals(canonicalBytes(snapshot))) fail('State snapshot roots or canonical data differ.');
     return state;
   }
@@ -167,12 +204,12 @@ function verifyKoAccountProof(proof, expectedRoot) {
   try {
     const converting = proof?.format === 'vlock7sin-ko-account-proof-v3';
     const authorized = converting || proof?.format === 'vlock7sin-ko-account-proof-v2';
-    exact(proof, ['format', 'accountProof', 'contractsRoot', 'receiptsRoot', 'stateRoot', ...(authorized ? ['deploymentPolicyHash'] : []), ...(converting ? ['conversionRoot'] : [])]);
+    exact(proof, ['format', 'accountProof', 'contractsRoot', 'receiptsRoot', 'stateRoot', ...(authorized ? ['deploymentPolicyHash'] : []), ...(converting ? ['conversionRoot', 'identityBindingsRoot'] : [])]);
     if ((!authorized && proof.format !== 'vlock7sin-ko-account-proof-v1') || ![proof.contractsRoot, proof.receiptsRoot, proof.stateRoot, expectedRoot,
-      ...(authorized ? [proof.deploymentPolicyHash] : []), ...(converting ? [proof.conversionRoot] : [])].every(value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value))) return false;
+      ...(authorized ? [proof.deploymentPolicyHash] : []), ...(converting ? [proof.conversionRoot, proof.identityBindingsRoot] : [])].every(value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value))) return false;
     const valid = proof.accountProof.type === 'inclusion' ? verifyInclusionProof(proof.accountProof) : verifyAbsenceProof(proof.accountProof);
     const root = sha3(Buffer.concat([converting ? CONVERSION_DOMAIN : authorized ? AUTHORIZED_DOMAIN : DOMAIN, Buffer.from(proof.accountProof.stateRoot, 'hex'), Buffer.from(proof.contractsRoot, 'hex'), Buffer.from(proof.receiptsRoot, 'hex'),
-      ...(authorized ? [Buffer.from(proof.deploymentPolicyHash, 'hex')] : []), ...(converting ? [Buffer.from(proof.conversionRoot, 'hex')] : [])])).toString('hex');
+      ...(authorized ? [Buffer.from(proof.deploymentPolicyHash, 'hex')] : []), ...(converting ? [Buffer.from(proof.conversionRoot, 'hex'), Buffer.from(proof.identityBindingsRoot, 'hex')] : [])])).toString('hex');
     return valid && root === expectedRoot && root === proof.stateRoot;
   } catch { return false; }
 }

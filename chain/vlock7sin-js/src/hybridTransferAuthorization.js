@@ -20,7 +20,7 @@ function signerRawEd25519(publicIdentity) {
 
 function createHybridTransferAuthorization(eventLike, hybridIdentity) {
   const event = normalizeAct(eventLike);
-  event.assertValid();
+  event.assertValid({ expectedNetworkId: Number(event.networkId) });
   if (!hybridIdentity || typeof hybridIdentity.publicIdentity !== 'function'
     || typeof hybridIdentity.signBound !== 'function') {
     throw new TypeError('a HybridIdentity with a private signing key is required');
@@ -47,7 +47,7 @@ function createHybridTransferAuthorization(eventLike, hybridIdentity) {
 function verifyHybridTransferAuthorization(eventLike, authorization, publicIdentity) {
   try {
     const event = normalizeAct(eventLike);
-    event.assertValid();
+    event.assertValid({ expectedNetworkId: Number(event.networkId) });
     if (!authorization || typeof authorization !== 'object' || Array.isArray(authorization)) return false;
     const keys = Object.keys(authorization).sort();
     if (keys.join(',') !== 'eventId,schema,signature,signaturePolicy,signerFingerprint,version'

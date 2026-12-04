@@ -137,7 +137,7 @@ class BtcEvent {
     return event;
   }
 
-  assertValid({ expectedNetworkId, expectedStateSuite = 1 } = {}) {
+  assertValid({ expectedNetworkId = this.networkId, expectedStateSuite = 1 } = {}) {
     check(this.networkId === Number(expectedNetworkId) && expectedStateSuite === this.stateSuite, 'Bitcoin event network or state suite mismatch');
     check(this.signed && verify(this.senderPublicKey, this.unsignedBytes(), Buffer.from(this.#signature, 'hex')), 'invalid Bitcoin event signature');
     return this;

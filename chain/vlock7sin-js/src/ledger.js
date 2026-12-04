@@ -200,7 +200,11 @@ class VlockLedger {
       protocolVersion: { value: protocolVersion, enumerable: true },
       requireCertificate: { value: options.requireCertificate ?? Boolean(options.quorum), enumerable: true },
       requireWal: { value: options.requireWal === true, enumerable: true },
-      requireHybridTransferAuthorization: { value: options.requireHybridTransferAuthorization === true, enumerable: true },
+      // Estado v10 (contas presas à identidade híbrida): a exigência não pode ser desligada por configuração.
+      requireHybridTransferAuthorization: {
+        value: options.requireHybridTransferAuthorization === true || Boolean(this.#state instanceof KoGlobalState && this.#state.identityBindings),
+        enumerable: true,
+      },
       nativePolicyHash: { value: this.#nativePolicy?.programSha256 ?? null, enumerable: true },
       authorityPoliciesHash: {
         value: this.#authorityPolicies.size ? authorityGate.computePolicySetHash([...this.#authorityPolicies.values()]) : null,
@@ -309,14 +313,30 @@ class VlockLedger {
     });
   }
 
-  #assertIndividuallyFeasible(act) {
+  // Impressões digitais híbridas (ML-DSA-65 + Ed25519) já conferidas, por ato: o estado v10 prende cada conta à sua.
+  #hybridContext(ids) {
+    const fingerprints = new Map();
+    for (const id of ids) {
+      const fingerprint = this.#hybridAuthorizations.get(id)?.authorization?.signerFingerprint;
+      if (fingerprint) fingerprints.set(id, fingerprint);
+    }
+    return { fingerprints };
+  }
+
+  #assertIndividuallyFeasible(act, fingerprint = this.#hybridAuthorizations.get(eventId(act))?.authorization?.signerFingerprint) {
+    const context = { fingerprints: new Map(fingerprint ? [[eventId(act), fingerprint]] : []) };
+    if (this.#state instanceof KoGlobalState && this.#state.identityBindings) {
+      try { this.#state.assertIdentityBinding(act.senderAddress, fingerprint); } catch (error) {
+        throw new LedgerError(error.code ?? 'HYBRID_IDENTITY_MISMATCH', error.message);
+      }
+    }
     if (act instanceof BtcEvent) {
       if (!this.#state.conversion) throw new LedgerError('BTC_CONVERSION_NOT_ACTIVE', 'Bitcoin conversion requires a v10 genesis.');
-      this.#state.applyConstellation([act]); return;
+      this.#state.applyConstellation([act], context); return;
     }
     if (act instanceof ContractEvent) {
       if (!(this.#state instanceof KoGlobalState)) throw new LedgerError('KO_PROGRAM_NOT_ACTIVE', 'Contract transactions require a v7 genesis.');
-      this.#state.applyConstellation([act]); return;
+      this.#state.applyConstellation([act], context); return;
     }
     if (this.#state.getBalance(act.senderAddress) < act.amountAtomic) {
       throw new LedgerError('INSUFFICIENT_BALANCE', 'act sender cannot fund the transfer');
@@ -329,8 +349,6 @@ class VlockLedger {
 
   #normalizeHybridAuthorization(act, evidence = undefined) {
     if (!this.requireHybridTransferAuthorization && evidence === undefined) return null;
-    // A conversão não move valor de quem envia: o crédito sai da reserva para o destino escrito no Bitcoin.
-    if (act instanceof BtcEvent && evidence === undefined) return null;
     if (!evidence || evidence.authorization === undefined || evidence.publicIdentity === undefined) {
       throw new LedgerError('HYBRID_AUTHORIZATION_REQUIRED', 'hybrid transfer authorization and public identity are required');
     }
@@ -429,7 +447,7 @@ class VlockLedger {
     if (act.nonce !== this.#state.getNonce(act.senderAddress) + 1n) {
       throw new LedgerError('NONCE_REPLAY', 'act nonce is not exactly the next sender nonce');
     }
-    this.#assertIndividuallyFeasible(act);
+    this.#assertIndividuallyFeasible(act, hybridEvidence?.authorization?.signerFingerprint);
     this.#assertNativeTransfer(act);
     const authorityEvidence = this.#assertAuthority(act, coAuthorizations);
     const nonceKey = `${act.senderAddress}\u0000${act.nonce}`;
@@ -485,11 +503,11 @@ class VlockLedger {
       if (act.nonce !== this.#state.getNonce(act.senderAddress) + 1n) {
         throw new LedgerError('NONCE_REPLAY', 'act nonce is not exactly the next sender nonce');
       }
-      this.#assertIndividuallyFeasible(act);
-      this.#assertNativeTransfer(act);
       const id = eventId(act);
       const hybridEvidence = this.#normalizeHybridAuthorization(act, proofById.get(id));
       proofById.delete(id);
+      this.#assertIndividuallyFeasible(act, hybridEvidence?.authorization?.signerFingerprint);
+      this.#assertNativeTransfer(act);
       const authorityEvidence = this.#assertAuthority(act, coById.get(id)?.coAuthorizations);
       coById.delete(id);
       return { act, id, hybridEvidence, authorityEvidence };
@@ -537,7 +555,7 @@ class VlockLedger {
   }
 
   #fitsState(ids) {
-    try { this.#state.applyConstellation(ids.map(id => this.#graph.get(id))); return true; } catch { return false; }
+    try { this.#state.applyConstellation(ids.map(id => this.#graph.get(id)), this.#hybridContext(ids)); return true; } catch { return false; }
   }
 
   prepareConstellation(candidate = undefined) {
@@ -604,7 +622,7 @@ class VlockLedger {
       if (typeof this.#state.applyConstellationWithReceipt !== 'function') {
         throw new Error('core state lacks applyConstellationWithReceipt');
       }
-      receipt = this.#state.applyConstellationWithReceipt(events);
+      receipt = this.#state.applyConstellationWithReceipt(events, this.#hybridContext(actIds));
     } catch (error) {
       throw new LedgerError('TRANSITION_REJECTED', 'constellation transition failed on cloned state', { cause: error.message });
     }
@@ -622,8 +640,10 @@ class VlockLedger {
       transitionTrace: receipt.transitionTrace,
     });
     const pccProof = witness.proof();
+    const hybridContext = this.#hybridContext(actIds);
     if (!pccCore.verifyPccTransition(witness, pccProof, {
       previousState: this.#state,
+      applyTransition: (state, transition) => state.applyConstellation(transition, hybridContext),
       transition: events,
       transitionTrace: receipt.transitionTrace,
     })) {
@@ -682,13 +702,14 @@ class VlockLedger {
       throw new LedgerError('STALE_PREPARATION', 'ledger advanced after this constellation was prepared');
     }
     let recomputed;
-    try { recomputed = this.#state.applyConstellationWithReceipt(events); } catch (error) {
+    try { recomputed = this.#state.applyConstellationWithReceipt(events, this.#hybridContext(events.map((event) => eventId(event)))); } catch (error) {
       throw new LedgerError('TRANSITION_REJECTED', 'transition no longer applies', { cause: error.message });
     }
     if (recomputed.nextRoot.toString('hex') !== proposal.nextRoot
       || recomputed.transitionTrace.toString('hex') !== proposal.transitionTrace
       || !pccCore.verifyPccTransition(witness, Buffer.from(proposal.pcc, 'hex'), {
         previousState: this.#state,
+        applyTransition: (state, transition) => state.applyConstellation(transition, this.#hybridContext(events.map((event) => eventId(event)))),
         transition: events,
         transitionTrace: recomputed.transitionTrace,
       })) {

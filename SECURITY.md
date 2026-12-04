@@ -89,4 +89,4 @@ O comando `ko online` não tem endereço padrão: ele só contata o serviço HTT
 definido pelo operador em `KONAET_KO_ENDPOINT`. A página de regras do
 navegador executa sem servidor.
 
-Artefatos suportados nesta edição: nós, runtime, console, gateway e documentação 1.13.0.
+Artefatos suportados nesta edição: nós, runtime, console, gateway e documentação 1.14.0.

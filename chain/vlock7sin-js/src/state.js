@@ -609,11 +609,11 @@ class GlobalState {
     return next;
   }
 
-  applyConstellationWithReceipt(eventLikes) {
+  applyConstellationWithReceipt(eventLikes, context = undefined) {
     const { normalizeAct } = require('./event'); // eslint-disable-line global-require
     const events = eventLikes.map(normalizeAct).sort((left, right) => Buffer.compare(left.id(), right.id()));
     const previousRoot = this.root();
-    const state = this.applyConstellation(events);
+    const state = this.applyConstellation(events, context);
     const traceWriter = new BinaryWriter(LIMITS.RECORD_BYTES);
     traceWriter.u16(events.length);
     for (const event of events) traceWriter.write(event.transitionTrace());
