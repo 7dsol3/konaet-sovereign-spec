@@ -1,3 +1,20 @@
+KONAET 1.14.0 / Assinatura híbrida obrigatória na v10
+
+- **Gênese v10 exige o perfil híbrido** (`ASSINATURA-HIBRIDA.md`): toda
+  transação de conta (transferência, contrato `.ko`, conversão) leva Ed25519 e
+  ML-DSA-65 (FIPS 204) sobre os bytes canônicos do ato, que contêm rede, conta
+  e nonce. O ledger de um estado v10 liga a exigência sozinho.
+- **Ligação conta → identidade híbrida no estado:** a primeira transação de
+  cada conta grava a impressão digital da identidade; outra identidade é
+  recusada (`HYBRID_IDENTITY_MISMATCH`). A ligação entra na raiz do estado, no
+  snapshot, na sincronização, no WAL e na prova de conta v3.
+- Correções: a autorização híbrida confere a rede do próprio evento; eventos de
+  contrato e de conversão aceitam a verificação sem rede explícita.
+- Testes novos: `chain/vlock7sin-js/tests/hybrid-v10.test.js`; os testes da
+  conversão e da rede de quatro validadores passam a assinar com as duas chaves.
+- Ainda fora: assinatura híbrida dos validadores, portão de legitimidade e
+  Conta Merkle no consenso.
+
 KONAET 1.13.0 / Conversão BTC → KoBTC → SND e gênese v10
 
 - **Conversão** (`CONVERSAO-BTC.md`): saída `OP_RETURN` com valor e dados

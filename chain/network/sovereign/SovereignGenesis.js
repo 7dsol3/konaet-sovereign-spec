@@ -303,7 +303,12 @@ function materialize(options) {
   const consensusSignatureProfile = options.consensusSignatureProfile
     ?? ([HYBRID_FORMAT, HYBRID_TRANSFER_FORMAT, HYBRID_TRANSPORT_FORMAT, HYBRID_BINARY_TRANSPORT_FORMAT]
       .includes(options.format) ? HYBRID_PROFILE : ED25519_PROFILE);
-  const transferAuthorizationProfile = options.transferAuthorizationProfile ?? null;
+  // v10: toda transação de conta leva Ed25519 + ML-DSA-65 presas à mesma transação (perfil híbrido obrigatório).
+  const transferAuthorizationProfile = options.transferAuthorizationProfile === undefined
+    ? (converting ? HYBRID_TRANSFER_PROFILE : null) : options.transferAuthorizationProfile;
+  if (converting && transferAuthorizationProfile !== HYBRID_TRANSFER_PROFILE) {
+    throw new SovereignGenesisError('CONVERSION_HYBRID_REQUIRED', 'The v10 genesis requires hybrid Ed25519 + ML-DSA-65 authorization on every transaction.');
+  }
   const transportSignatureProfile = options.transportSignatureProfile ?? null;
   if (consensusSignatureProfile !== ED25519_PROFILE && consensusSignatureProfile !== HYBRID_PROFILE) {
     throw new SovereignGenesisError('INVALID_SIGNATURE_PROFILE', 'Consensus signature profile is unsupported.');
@@ -311,7 +316,7 @@ function materialize(options) {
   if (transferAuthorizationProfile !== null && transferAuthorizationProfile !== HYBRID_TRANSFER_PROFILE) {
     throw new SovereignGenesisError('INVALID_TRANSFER_AUTHORIZATION_PROFILE', 'Transfer authorization profile is unsupported.');
   }
-  if (transferAuthorizationProfile && consensusSignatureProfile !== HYBRID_PROFILE) {
+  if (transferAuthorizationProfile && consensusSignatureProfile !== HYBRID_PROFILE && !converting) {
     throw new SovereignGenesisError('INVALID_TRANSFER_AUTHORIZATION_PROFILE', 'Hybrid transfer authorization requires hybrid consensus identities.');
   }
   if (transportSignatureProfile !== null
@@ -322,7 +327,7 @@ function materialize(options) {
     || transferAuthorizationProfile !== HYBRID_TRANSFER_PROFILE)) {
     throw new SovereignGenesisError('INVALID_TRANSPORT_SIGNATURE_PROFILE', 'Hybrid transport requires hybrid consensus and transfer authorization.');
   }
-  if (programs && (consensusSignatureProfile !== ED25519_PROFILE || transferAuthorizationProfile || transportSignatureProfile)) {
+  if (programs && (consensusSignatureProfile !== ED25519_PROFILE || (transferAuthorizationProfile && !converting) || transportSignatureProfile)) {
     throw new SovereignGenesisError('KO_PROGRAM_SIGNATURE_PROFILE', 'Contract consensus currently requires the Ed25519 identity profile.');
   }
   const expectedFormat = converting ? CONVERSION_FORMAT : founded ? FOUNDATION_FORMAT : authorized ? AUTHORIZED_FORMAT : programs ? KO_PROGRAM_FORMAT : nativePolicy ? KO_POLICY_FORMAT
@@ -394,7 +399,7 @@ function materialize(options) {
   const State = programs ? KoGlobalState : GlobalState;
   const state = new State({
     ...(authorized ? { deploymentPolicy } : {}),
-    ...(converting ? { conversion: ConversionRegistry.create(conversion) } : {}),
+    ...(converting ? { conversion: ConversionRegistry.create(conversion), identityBindings: [] } : {}),
     networkId,
     balances: allocations.map(({ address, amountAtomic }) => [address, BigInt(amountAtomic)]),
     parametersRoot,
@@ -434,7 +439,7 @@ function validateGenesis(genesis) {
   const transportHybrid = genesis?.format === HYBRID_TRANSPORT_FORMAT || binaryTransportHybrid;
   const transferHybrid = genesis?.format === HYBRID_TRANSFER_FORMAT || transportHybrid
     || (koNative && genesis.transferAuthorizationProfile === HYBRID_TRANSFER_PROFILE);
-  const hybrid = genesis?.format === HYBRID_FORMAT || transferHybrid
+  const hybrid = genesis?.format === HYBRID_FORMAT || (transferHybrid && !converting)
     || (koNative && genesis.consensusSignatureProfile === HYBRID_PROFILE);
   exactObject(genesis, converting ? CONVERSION_EXACT_FIELDS : founded ? FOUNDATION_EXACT_FIELDS : authorized ? AUTHORIZED_EXACT_FIELDS : programs ? KO_PROGRAM_EXACT_FIELDS : koNative ? KO_EXACT_FIELDS : transportHybrid ? HYBRID_TRANSPORT_EXACT_FIELDS
     : transferHybrid ? HYBRID_TRANSFER_EXACT_FIELDS : hybrid ? HYBRID_EXACT_FIELDS : EXACT_FIELDS, 'genesis');
@@ -468,7 +473,7 @@ function stateFromGenesis(genesis) {
   const State = [KO_PROGRAM_FORMAT, AUTHORIZED_FORMAT, FOUNDATION_FORMAT, CONVERSION_FORMAT].includes(canonical.format) ? KoGlobalState : GlobalState;
   return new State({
     ...(canonical.deploymentPolicy ? { deploymentPolicy: canonical.deploymentPolicy } : {}),
-    ...(canonical.conversion ? { conversion: ConversionRegistry.create(canonical.conversion) } : {}),
+    ...(canonical.conversion ? { conversion: ConversionRegistry.create(canonical.conversion), identityBindings: [] } : {}),
     networkId: Number(canonical.networkId),
     balances: canonical.allocations.map(({ address, amountAtomic }) => [address, BigInt(amountAtomic)]),
     parametersRoot: canonical.parametersRoot,

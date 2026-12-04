@@ -16,6 +16,7 @@ const { AUTHORIZED_PROFILE } = require('../chain/vlock7sin-js/src/koConsensusPro
 const { KINDS } = require('../chain/vlock7sin-js/src/btcEvent');
 const conv = require('../chain/vlock7sin-js/src/btcConversion');
 const R = require('../chain/vlock7sin-js/tests/helpers/bitcoinRegtest');
+const { hybridOf, evidence } = require('../chain/vlock7sin-js/tests/helpers/konaetV10');
 
 const root = path.resolve(__dirname, '..');
 const official = JSON.parse(fs.readFileSync(path.join(root, 'chain/network/sovereign/genesis-0.json'), 'utf8'));
@@ -60,7 +61,8 @@ test('quatro validadores abrem a rede pelo Bitcoin, convertem BTC em KoBTC e SND
 
   let sequence = 0n;
   const send = async (kind, payload) => {
-    nodes[0].submitBitcoin(nodes[0].createBitcoinEvent({ sender: relayer, kind, payload }));
+    const signed = nodes[0].createBitcoinEvent({ sender: relayer, kind, payload });
+    nodes[0].submitBitcoin(signed, evidence(relayer, signed));
     sequence += 1n;
     await Promise.all(nodes.slice(0, 3).map((node) => node.waitForSequence(sequence, 15000)));
   };
@@ -89,6 +91,14 @@ test('quatro validadores abrem a rede pelo Bitcoin, convertem BTC em KoBTC e SND
   }
   assert.equal(new Set(nodes.slice(0, 3).map((node) => node.ledger.root)).size, 1);
 
+  // Transferência com Ed25519 + ML-DSA-65: a conta fica presa à identidade híbrida em todos os validadores.
+  const transfer = nodes[0].createTransfer({ sender: holder, amountAtomic: 7n, receiverAddress: founder.address() });
+  nodes[0].submitTransfer(transfer, evidence(holder, transfer));
+  sequence += 1n;
+  await Promise.all(nodes.slice(0, 3).map((node) => node.waitForSequence(sequence, 15000)));
+  const fingerprint = hybridOf(holder).publicIdentity().fingerprint;
+  assert.ok(nodes.slice(0, 3).every((node) => node.ledger.getState().identityFingerprint(holder.address()) === fingerprint));
+
   // O quarto validador entra depois e recebe o estado v10 pela sincronização.
   const port = (await nodes[3].start({ host: '127.0.0.1', port: 0 })).address.port;
   await nodes[0].connect(`ws://127.0.0.1:${port}`, 'validator-3');
@@ -104,4 +114,6 @@ test('quatro validadores abrem a rede pelo Bitcoin, convertem BTC em KoBTC e SND
   restarted = new SovereignNode({ genesis, identity: keys[1], validatorId: 'validator-1', dataDir: path.join(base, 'node-1') });
   assert.equal(restarted.ledger.root, nodes[0].ledger.root);
   assert.equal(restarted.ledger.getState().conversion.lotCount, 1);
+  assert.equal(restarted.ledger.getState().identityFingerprint(holder.address()), fingerprint);
+  assert.equal(nodes[3].ledger.getState().identityFingerprint(holder.address()), fingerprint);
 });

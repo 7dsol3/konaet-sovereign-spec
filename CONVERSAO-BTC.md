@@ -28,8 +28,9 @@ flowchart LR
 ## O que entra na gênese v10
 
 A v10 (`konaet-sovereign-genesis-v10-btc-conversion`, protocolo
-`0.8.0-sovereign-btc-conversion.1`) é a v9 com a Gênese 0, mais o campo
-`conversion`:
+`0.8.0-sovereign-btc-conversion.1`) é a v9 com a Gênese 0, mais a
+[assinatura híbrida obrigatória](ASSINATURA-HIBRIDA.md) em toda transação de
+conta, inclusive nos atos da conversão, e o campo `conversion`:
 
 | Campo | Conteúdo |
 | --- | --- |
@@ -190,3 +191,5 @@ estado v10 pela sincronização, e um nó reiniciado refaz o mesmo estado pelo W
   existe só para os testes.
 - A Conta Merkle e o portão de legitimidade continuam fora do consenso; o
   destino da conversão é um endereço `v7…`.
+- Os validadores ainda assinam os certificados só com Ed25519 (ver
+  [ASSINATURA-HIBRIDA.md](ASSINATURA-HIBRIDA.md)).
