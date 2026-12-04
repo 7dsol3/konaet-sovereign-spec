@@ -15,7 +15,7 @@
 proposta no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.14.0 · .ko Studio · Gênese v10**
+**Native Chain · Console 1.15.0 · .ko Studio · Gênese v10**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -35,6 +35,15 @@ e um console que inicia quatro processos validadores no seu computador.
 [Releases](https://github.com/7dsol3/konaet-sovereign-spec/releases)
 
 ![Mapa de alto nível: regras .ko, validação, VLOCK7SIN e estado; Money DNA e ativos com identidades próprias.](assets/konaet-architecture.svg)
+
+## Edição 1.15: portão de legitimidade e Conta Merkle no consenso
+
+- **[Regras de conta na v10](REGRAS-DE-CONTA.md):** a conta registra a sua
+  política; acima do limite, a transferência exige co-autorizações de aparelhos
+  independentes; trocar ou revogar exige os co-signatários; a autoridade
+  originária com os co-signatários recupera o saldo e invalida o nonce do ladrão.
+- **Conta Merkle no estado:** depósito, gasto único por endereço com as saídas
+  assinadas, e conversão BTC direto para `vq…`.
 
 ## Edição 1.14: assinatura híbrida obrigatória
 

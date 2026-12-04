@@ -16,6 +16,7 @@ const { KoGlobalState } = require('../../vlock7sin-js/src/koState');
 const { FORMAT: KO_PROGRAM_FORMAT, PROTOCOL: KO_PROGRAM_PROTOCOL, PROFILE: KO_PROGRAM_PROFILE,
   AUTHORIZED_FORMAT, AUTHORIZED_PROTOCOL, AUTHORIZED_PROFILE, CONVERSION_FORMAT, CONVERSION_PROTOCOL, normalizeDeploymentPolicy } = require('../../vlock7sin-js/src/koConsensusProfile');
 const { ConversionRegistry, RESERVE_ADDRESS, normalizeParams: normalizeConversionParams, paramsHashOf } = require('../../vlock7sin-js/src/btcConversion');
+const { AccountRules } = require('../../vlock7sin-js/src/accountRules');
 const { verifyGenesis0 } = require('./Genesis0');
 
 // Gênese 0 oficial da KONAET (texto, hash SHA3-512 e assinatura do fundador). Toda gênese v9
@@ -399,7 +400,7 @@ function materialize(options) {
   const State = programs ? KoGlobalState : GlobalState;
   const state = new State({
     ...(authorized ? { deploymentPolicy } : {}),
-    ...(converting ? { conversion: ConversionRegistry.create(conversion), identityBindings: [] } : {}),
+    ...(converting ? { conversion: ConversionRegistry.create(conversion), identityBindings: [], accountRules: AccountRules.empty() } : {}),
     networkId,
     balances: allocations.map(({ address, amountAtomic }) => [address, BigInt(amountAtomic)]),
     parametersRoot,
@@ -473,7 +474,7 @@ function stateFromGenesis(genesis) {
   const State = [KO_PROGRAM_FORMAT, AUTHORIZED_FORMAT, FOUNDATION_FORMAT, CONVERSION_FORMAT].includes(canonical.format) ? KoGlobalState : GlobalState;
   return new State({
     ...(canonical.deploymentPolicy ? { deploymentPolicy: canonical.deploymentPolicy } : {}),
-    ...(canonical.conversion ? { conversion: ConversionRegistry.create(canonical.conversion), identityBindings: [] } : {}),
+    ...(canonical.conversion ? { conversion: ConversionRegistry.create(canonical.conversion), identityBindings: [], accountRules: AccountRules.empty() } : {}),
     networkId: Number(canonical.networkId),
     balances: canonical.allocations.map(({ address, amountAtomic }) => [address, BigInt(amountAtomic)]),
     parametersRoot: canonical.parametersRoot,

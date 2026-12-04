@@ -14,12 +14,20 @@ const FORMAT = 'vlock7sin-btc-event-v1';
 const MAX_EVENT_BYTES = 64 * 1024 - 256;
 const MAX_HEADERS = 300;
 
+// Atos de extensão da v10. O formato guarda o nome histórico (btc-event) e também leva
+// as regras de conta: política do portão, recuperação e Conta Merkle.
 const KINDS = Object.freeze({
   HEADERS: 'KONAET_BTC_HEADERS_V1',
   OPEN: 'KONAET_BTC_OPEN_V1',
   CONVERT: 'KONAET_BTC_CONVERT_V1',
   CLAIM: 'KONAET_BTC_CLAIM_V1',
+  POLICY_SET: 'KONAET_POLICY_SET_V1',
+  POLICY_REPLACE: 'KONAET_POLICY_REPLACE_V1',
+  RECOVER: 'KONAET_ACCOUNT_RECOVER_V1',
+  MERKLE_DEPOSIT: 'KONAET_MERKLE_DEPOSIT_V1',
+  MERKLE_SPEND: 'KONAET_MERKLE_SPEND_V1',
 });
+const BTC_KINDS = Object.freeze([KINDS.HEADERS, KINDS.OPEN, KINDS.CONVERT, KINDS.CLAIM]);
 
 function check(value, message) { if (!value) throw new ValidationError(message); }
 function freeze(value) { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); } return value; }
@@ -27,6 +35,13 @@ function decimal(value, label) { check(typeof value === 'string' && /^[1-9][0-9]
 const hex = (value, pattern, label) => { check(typeof value === 'string' && pattern.test(value), `${label} is not canonical hex`); return value; };
 const HASH = /^[0-9a-f]{64}$/;
 const V7 = /^v7[a-z2-7]{32}$/;
+const VQ = /^vq[a-z2-7]{52}$/;
+const ANY = (value) => typeof value === 'string' && (V7.test(value) || VQ.test(value));
+const lockFor = (address) => (VQ.test(address) ? `merkle:${address}` : `account:${address}`);
+function jsonObject(value, label) {
+  check(value && typeof value === 'object' && !Array.isArray(value), `${label} must be an object`);
+  return JSON.parse(JSON.stringify(value));
+}
 
 function plainKeys(value, keys, label) {
   check(value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype && !Object.getOwnPropertySymbols(value).length, `${label} must be a plain object`);
@@ -49,7 +64,7 @@ function normalizePayload(kind, payload) {
     plainKeys(payload, ['tx', 'blockHash', 'branch', 'index', 'destination'], 'conversion payload');
     check(Array.isArray(payload.branch) && payload.branch.length <= 24, 'invalid Merkle branch');
     check(Number.isSafeInteger(payload.index) && payload.index >= 0 && payload.index < 2 ** 24, 'invalid transaction position');
-    check(typeof payload.destination === 'string' && V7.test(payload.destination), 'destination must be a v7 address');
+    check(ANY(payload.destination), 'destination must be a v7 or vq address');
     return {
       tx: hex(payload.tx, /^([0-9a-f]{2}){60,50000}$/, 'transaction'),
       blockHash: hex(payload.blockHash, HASH, 'block hash'),
@@ -61,8 +76,34 @@ function normalizePayload(kind, payload) {
   if (kind === KINDS.CLAIM) {
     plainKeys(payload, ['outpoint', 'destination'], 'claim payload');
     check(typeof payload.outpoint === 'string' && /^[0-9a-f]{64}:(0|[1-9][0-9]{0,3})$/.test(payload.outpoint), 'invalid outpoint');
-    check(typeof payload.destination === 'string' && V7.test(payload.destination), 'destination must be a v7 address');
+    check(ANY(payload.destination), 'destination must be a v7 or vq address');
     return { outpoint: payload.outpoint, destination: payload.destination };
+  }
+  if (kind === KINDS.POLICY_SET) {
+    plainKeys(payload, ['policy'], 'policy payload');
+    return { policy: jsonObject(payload.policy, 'policy') };
+  }
+  if (kind === KINDS.POLICY_REPLACE) {
+    plainKeys(payload, ['account', 'policy'], 'policy replacement payload');
+    check(V7.test(payload.account), 'account must be a v7 address');
+    return { account: payload.account, policy: payload.policy === null ? null : jsonObject(payload.policy, 'policy') };
+  }
+  if (kind === KINDS.RECOVER) {
+    plainKeys(payload, ['account', 'receiver', 'approvals'], 'recovery payload');
+    check(V7.test(payload.account) && ANY(payload.receiver) && payload.receiver !== payload.account, 'recovery needs a v7 account and another receiver');
+    return { account: payload.account, receiver: payload.receiver, approvals: jsonObject(payload.approvals, 'approvals') };
+  }
+  if (kind === KINDS.MERKLE_DEPOSIT) {
+    plainKeys(payload, ['to', 'amountAtomic'], 'deposit payload');
+    check(VQ.test(payload.to) && typeof payload.amountAtomic === 'string' && /^[1-9][0-9]{0,38}$/.test(payload.amountAtomic), 'deposit needs a vq address and a positive amount');
+    return { to: payload.to, amountAtomic: payload.amountAtomic };
+  }
+  if (kind === KINDS.MERKLE_SPEND) {
+    plainKeys(payload, ['spend', 'outputs'], 'Conta Merkle spend payload');
+    const spend = jsonObject(payload.spend, 'spend');
+    check(VQ.test(spend.address) && VQ.test(spend.nextAddress), 'spend must name vq addresses');
+    check(Array.isArray(payload.outputs) && payload.outputs.length <= 8 && payload.outputs.every((row) => row && ANY(row.to)), 'up to 8 outputs to v7/vq addresses');
+    return { spend, outputs: JSON.parse(JSON.stringify(payload.outputs)) };
   }
   throw new ValidationError('unknown Bitcoin conversion event kind');
 }
@@ -113,10 +154,17 @@ class BtcEvent {
 
   get signed() { return this.#signature.length === 128; }
 
-  /** Toda transação da conversão trava o registro; conversão e pagamento travam também a reserva e o destino. */
+  /** Travas: a conversão trava o registro do Bitcoin; cada ato trava as contas e endereços que muda. */
   get locks() {
-    const write = [`nonce:${this.senderAddress}`, 'btc:registry'];
-    if (this.kind === KINDS.CONVERT || this.kind === KINDS.CLAIM) write.push(`account:${RESERVE_ADDRESS}`, `account:${this.payload.destination}`);
+    const { payload } = this;
+    const write = [`nonce:${this.senderAddress}`];
+    if (BTC_KINDS.includes(this.kind)) write.push('btc:registry');
+    if (this.kind === KINDS.CONVERT || this.kind === KINDS.CLAIM) write.push(`account:${RESERVE_ADDRESS}`, lockFor(payload.destination));
+    if (this.kind === KINDS.POLICY_SET) write.push(`policy:${this.senderAddress}`, `account:${this.senderAddress}`);
+    if (this.kind === KINDS.POLICY_REPLACE) write.push(`policy:${payload.account}`, `account:${payload.account}`);
+    if (this.kind === KINDS.RECOVER) write.push(`policy:${payload.account}`, `account:${payload.account}`, `nonce:${payload.account}`, lockFor(payload.receiver));
+    if (this.kind === KINDS.MERKLE_DEPOSIT) write.push(`account:${this.senderAddress}`, `merkle:${payload.to}`);
+    if (this.kind === KINDS.MERKLE_SPEND) write.push(`merkle:${payload.spend.address}`, `merkle:${payload.spend.nextAddress}`, ...payload.outputs.map((row) => lockFor(row.to)));
     return Object.freeze({ write: Object.freeze([...new Set(write)]), read: Object.freeze([]) });
   }
 
@@ -165,4 +213,4 @@ function createBtcEvent({ kind, payload, networkId, publicKey, sequence, nonce, 
   });
 }
 
-module.exports = Object.freeze({ BtcEvent, PREFIX, FORMAT, KINDS, MAX_HEADERS, createBtcEvent });
+module.exports = Object.freeze({ BtcEvent, PREFIX, FORMAT, KINDS, BTC_KINDS, MAX_HEADERS, createBtcEvent });

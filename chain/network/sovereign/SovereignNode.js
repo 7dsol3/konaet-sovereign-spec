@@ -76,7 +76,8 @@ function proposalFieldsEqual(proposal, record) {
     && Array.isArray(record.actIds)
     && proposal.actIds.length === record.actIds.length
     && proposal.actIds.every((id, index) => id === record.actIds[index])
-    && sameCanonical(proposal.hybridTransferAuthorizations ?? [], record.hybridTransferAuthorizations ?? []);
+    && sameCanonical(proposal.hybridTransferAuthorizations ?? [], record.hybridTransferAuthorizations ?? [])
+    && sameCanonical(proposal.authorityCoAuthorizations ?? [], record.authorityCoAuthorizations ?? []);
 }
 
 class SovereignNode extends EventEmitter {
@@ -326,14 +327,16 @@ class SovereignNode extends EventEmitter {
 
   #submitEvent(event, options) {
     const bytes = event.canonicalBytes();
-    const evidence = options.authorization !== undefined || options.publicIdentity !== undefined
-      ? { authorization: options.authorization, publicIdentity: options.publicIdentity } : undefined;
+    const evidence = options.authorization !== undefined || options.publicIdentity !== undefined || options.coAuthorizations !== undefined
+      ? { authorization: options.authorization, publicIdentity: options.publicIdentity,
+        ...(options.coAuthorizations !== undefined ? { coAuthorizations: options.coAuthorizations } : {}) } : undefined;
     const id = this.ledger.submitAct(event, evidence);
     this.actBytes.set(id, bytes);
     this.notePendingAct(event.sequence);
     if (options.broadcast !== false) {
       this.transport.broadcast('ACT', Object.freeze({ kind: event instanceof ContractEvent || event instanceof BtcEvent ? event.kind : 'KONAET_TRANSFER_V1', event: bytes,
-        ...(evidence ? { authorization: evidence.authorization, publicIdentity: evidence.publicIdentity } : {}) }));
+        ...(evidence ? { authorization: evidence.authorization, publicIdentity: evidence.publicIdentity } : {}),
+        ...(evidence?.coAuthorizations ? { coAuthorizations: evidence.coAuthorizations } : {}) }));
     }
     this.emit('actAccepted', { id, event });
     return id;
@@ -355,9 +358,17 @@ class SovereignNode extends EventEmitter {
     }
   }
 
-  receiveActs(events, hybridAuthorizations = []) {
-    if (!Array.isArray(events) || !Array.isArray(hybridAuthorizations)) {
-      throw new SovereignNodeError('INVALID_HYBRID_AUTHORIZATION', 'Transfer events and hybrid authorizations must be arrays.');
+  receiveActs(events, hybridAuthorizations = [], coAuthorizationRows = []) {
+    if (!Array.isArray(events) || !Array.isArray(hybridAuthorizations) || !Array.isArray(coAuthorizationRows)) {
+      throw new SovereignNodeError('INVALID_HYBRID_AUTHORIZATION', 'Transfer events and their authorizations must be arrays.');
+    }
+    // Co-autorizações do portão de legitimidade viajam na proposta e no registro do fechamento.
+    const coById = new Map();
+    for (const row of coAuthorizationRows) {
+      if (!row || typeof row !== 'object' || typeof row.eventId !== 'string' || coById.has(row.eventId) || !Array.isArray(row.coAuthorizations)) {
+        throw new SovereignNodeError('INVALID_CO_AUTHORIZATION', 'Co-authorization rows must have unique event ids.');
+      }
+      coById.set(row.eventId, row.coAuthorizations);
     }
     const authorizationById = new Map();
     for (const row of hybridAuthorizations) {
@@ -369,7 +380,11 @@ class SovereignNode extends EventEmitter {
     const ids = events.map((bytes) => {
       const event = decodeEvent(exactBuffer(bytes, 'event'));
       const id = event.id().toString('hex');
-      return this.receiveAct(bytes, authorizationById.get(id));
+      const hybrid = authorizationById.get(id);
+      const co = coById.get(id);
+      const evidence = hybrid || co ? { ...(hybrid ? { authorization: hybrid.authorization, publicIdentity: hybrid.publicIdentity } : {}),
+        ...(co ? { coAuthorizations: co } : {}) } : undefined;
+      return this.receiveAct(bytes, evidence);
     });
     if (authorizationById.size && ids.length === 0) {
       throw new SovereignNodeError('INVALID_HYBRID_AUTHORIZATION', 'Hybrid authorization has no matching transfer.');
@@ -452,7 +467,7 @@ class SovereignNode extends EventEmitter {
     if (!Array.isArray(events) || events.length !== proposal.actIds.length) {
       throw new SovereignNodeError('DATA_UNAVAILABLE', 'Proposal must include every event byte.');
     }
-    const receivedIds = this.receiveActs(events, proposal.hybridTransferAuthorizations ?? []);
+    const receivedIds = this.receiveActs(events, proposal.hybridTransferAuthorizations ?? [], proposal.authorityCoAuthorizations ?? []);
     if (receivedIds.length !== proposal.actIds.length
       || receivedIds.some((id, index) => id !== proposal.actIds[index])) {
       throw new SovereignNodeError('ACT_SET_MISMATCH', 'Proposal event bytes differ from declared act ids.');
@@ -922,7 +937,7 @@ class SovereignNode extends EventEmitter {
       throw new SovereignNodeError('STATE_GAP', 'State chunk is not contiguous with the local ledger.');
     }
     const events = record.events.map((bytes) => exactBuffer(bytes, 'closure event'));
-    const receivedIds = this.receiveActs(events, record.hybridTransferAuthorizations ?? []);
+    const receivedIds = this.receiveActs(events, record.hybridTransferAuthorizations ?? [], record.authorityCoAuthorizations ?? []);
     if (receivedIds.some((id, index) => id !== record.actIds[index])) {
       throw new SovereignNodeError('ACT_SET_MISMATCH', 'Closure event ids differ from its record.');
     }
@@ -971,8 +986,9 @@ class SovereignNode extends EventEmitter {
       if (!['KONAET_TRANSFER_V1', 'KONAET_KO_DEPLOY_V1', 'KONAET_KO_CALL_V1', ...Object.values(BTC_KINDS)].includes(payload?.kind)) throw new SovereignNodeError('INVALID_ACT_MESSAGE', 'ACT payload kind is invalid.');
       const event = decodeEvent(exactBuffer(payload.event, 'event'));
       if (payload.kind !== (event instanceof ContractEvent || event instanceof BtcEvent ? event.kind : 'KONAET_TRANSFER_V1')) throw new SovereignNodeError('INVALID_ACT_MESSAGE', 'ACT kind and event bytes differ.');
-      const evidence = payload.authorization !== undefined || payload.publicIdentity !== undefined
-        ? { authorization: payload.authorization, publicIdentity: payload.publicIdentity } : undefined;
+      const evidence = payload.authorization !== undefined || payload.publicIdentity !== undefined || payload.coAuthorizations !== undefined
+        ? { authorization: payload.authorization, publicIdentity: payload.publicIdentity,
+          ...(payload.coAuthorizations !== undefined ? { coAuthorizations: payload.coAuthorizations } : {}) } : undefined;
       return this.receiveAct(payload.event, evidence);
     }
     if (type === 'ROOT') {

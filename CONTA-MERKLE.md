@@ -51,6 +51,7 @@ Os ataques testados são:
 - co-assinatura repetida ou de fora;
 - portão antes do prazo.
 
-Ainda **não está no consenso**. A rede soberana v9 continua com endereços `v7`
-e transferências Ed25519. Ligar a Conta Merkle, o portão de legitimidade e as
-transferências híbridas na rede pede uma gênese nova, a v10.
+Na **v10** (1.15), a Conta Merkle está no consenso: depósito, gasto único por
+endereço com as saídas assinadas, e conversão BTC direto para `vq…`. Ver
+[REGRAS-DE-CONTA.md](REGRAS-DE-CONTA.md). A v9 continua com endereços `v7` e
+transferências Ed25519.

@@ -3,7 +3,7 @@
 //
 //   node tools/conversao.mjs abertura <genesis.json> <saida.json>
 //       grava o arquivo de abertura, que o fundador carimba no OpenTimestamps
-//   node tools/conversao.mjs saida <genesis.json> <endereco-v7>
+//   node tools/conversao.mjs saida <genesis.json> <endereco-v7-ou-vq>
 //       mostra o script OP_RETURN da saída KNTC para esse destino
 //
 // Copyright 2026 Adilson Oliveira / 7dsol3. BUSL-1.1, see LICENSE.
@@ -34,8 +34,6 @@ try {
       proximo: 'Carimbe este arquivo no OpenTimestamps. Com 6 confirmacoes no Bitcoin, envie a prova .ots no ato de abertura.' }, null, 2));
   } else if (command === 'saida') {
     const { registry } = registryFrom(genesisFile);
-    // A Conta Merkle (vq...) ainda não está no consenso: uma saída para ela não converteria.
-    if (!/^v7[a-z2-7]{32}$/.test(target ?? '')) throw Object.assign(new Error('destination must be a v7 address'), { code: 'DESTINATION_UNSUPPORTED' });
     const payload = conv.encodePayload({ networkTag: registry.networkTag, destination: target });
     const p = registry.params;
     console.log(JSON.stringify({
@@ -48,7 +46,7 @@ try {
       aviso: 'O BTC enviado nesta saida deixa de existir no Bitcoin e nao pode ser recuperado por ninguem. Voce recebe KoBTC, um recibo sem resgate, e SND conforme a genese. O SND pode valer zero.',
     }, null, 2));
   } else {
-    throw new Error('USE: abertura <genesis.json> <saida.json> | saida <genesis.json> <endereco-v7>');
+    throw new Error('USE: abertura <genesis.json> <saida.json> | saida <genesis.json> <endereco-v7-ou-vq>');
   }
 } catch (error) {
   console.error(`RECUSADO ${error.code ?? ''} ${error.message}`.trim());

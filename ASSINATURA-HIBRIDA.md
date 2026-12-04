@@ -64,6 +64,6 @@ inclui a raiz das ligações.
   quebra matemática da Ed25519, não contra o roubo do aparelho. Para isso
   servem autorização independente, limites, revogação e recuperação: o
   [portão de legitimidade](AUTHORITY-GATE.md) e a [Conta Merkle](CONTA-MERKLE.md),
-  que ainda não estão no consenso.
+  no consenso da v10 desde a 1.15 ([REGRAS-DE-CONTA.md](REGRAS-DE-CONTA.md)).
 - **Rede v9.** A v9 continua só com Ed25519. A assinatura híbrida vale para as
   redes criadas com a gênese v10.

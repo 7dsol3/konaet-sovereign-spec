@@ -103,7 +103,7 @@ function convertPayload(net, block, index, destination) {
   return { ...net.chain.proof(block, index), destination };
 }
 
-function supply(state) { return state.entries().reduce((sum, row) => sum + row.balance, 0n); }
+function supply(state) { return state.entries().reduce((sum, row) => sum + row.balance, 0n) + (state.accountRules?.merkleTotal() ?? 0n); }
 
 
 module.exports = Object.freeze({ RESERVE, hybridOf, evidence, v10, event, submitBtc, run, headers, mineMany, registry, open, kntc, confirm, convertPayload, supply });
