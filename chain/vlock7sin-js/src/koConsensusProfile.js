@@ -10,6 +10,9 @@ const AUTHORIZED_FORMAT = 'konaet-sovereign-genesis-v8-ko-admission';
 const AUTHORIZED_PROTOCOL = '0.7.0-sovereign-ko-admission.1';
 const AUTHORIZED_PROFILE = Object.freeze({ ...PROFILE, stateFormat: 'vlock7sin-ko-state-v2', deploymentAuthorization: 'genesis-quota-v1' });
 const AUTHORIZED_PROFILE_HASH = createHash('sha256').update(JSON.stringify(AUTHORIZED_PROFILE)).digest('hex');
+// v10: a admissão de contratos da v9 mais a conversão BTC -> KoBTC -> SND (CONVERSAO-BTC.md).
+const CONVERSION_FORMAT = 'konaet-sovereign-genesis-v10-btc-conversion';
+const CONVERSION_PROTOCOL = '0.8.0-sovereign-btc-conversion.1';
 function normalizeDeploymentPolicy(input) {
   const fail = () => { const error = Error('Deployment policy requires unique genesis-authorized addresses and reserved quotas totaling at most 128.'); error.code = 'KO_DEPLOYMENT_POLICY_INVALID'; throw error; };
   if (!input || Object.keys(input).sort().join(',') !== 'deployers,schema'
@@ -25,5 +28,5 @@ function normalizeDeploymentPolicy(input) {
   return Object.freeze({ schema: input.schema, deployers: Object.freeze(deployers) });
 }
 function deploymentPolicyHash(policy) { return createHash('sha3-256').update('VLOCK7SIN/KO-DEPLOYMENT-POLICY/v1\0').update(JSON.stringify(normalizeDeploymentPolicy(policy))).digest('hex'); }
-module.exports = Object.freeze({ FORMAT, PROTOCOL, PROFILE, PROFILE_HASH, AUTHORIZED_FORMAT, AUTHORIZED_PROTOCOL,
+module.exports = Object.freeze({ FORMAT, PROTOCOL, PROFILE, PROFILE_HASH, AUTHORIZED_FORMAT, AUTHORIZED_PROTOCOL, CONVERSION_FORMAT, CONVERSION_PROTOCOL,
   AUTHORIZED_PROFILE, AUTHORIZED_PROFILE_HASH, normalizeDeploymentPolicy, deploymentPolicyHash });

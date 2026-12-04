@@ -16,9 +16,10 @@ const authorityGate = require('./authorityGate');
 const { LIMITS, NETWORK_ID, VERSION_STRING } = require('./constants');
 const { decodeRecord } = require('./persistence');
 const { validateKoPolicy, executeKoPolicy } = require('./koPolicy');
-const { KoGlobalState } = require('./koState');
+const { KoGlobalState, CONVERSION_STATE_FORMAT } = require('./koState');
 const { ContractEvent } = require('./contractEvent');
-const { PROFILE: KO_PROGRAM_PROFILE, PROTOCOL: KO_PROGRAM_PROTOCOL, AUTHORIZED_PROFILE, AUTHORIZED_PROTOCOL } = require('./koConsensusProfile');
+const { PROFILE: KO_PROGRAM_PROFILE, PROTOCOL: KO_PROGRAM_PROTOCOL, AUTHORIZED_PROFILE, AUTHORIZED_PROTOCOL, CONVERSION_PROTOCOL } = require('./koConsensusProfile');
+const { BtcEvent } = require('./btcEvent');
 const { CausalGraph: KoCausalGraph } = require('./koCausalGraph');
 
 const DOMAIN_PREPARATION = Buffer.from('VLOCK7SIN/LEDGER-PREPARATION/v1\0', 'ascii');
@@ -86,7 +87,7 @@ function canonicalHash(value, label) {
 }
 
 function stateFromSnapshot(snapshot) {
-  if ([KO_PROGRAM_PROFILE.stateFormat, AUTHORIZED_PROFILE.stateFormat].includes(snapshot?.format)) return KoGlobalState.fromSnapshot(snapshot);
+  if ([KO_PROGRAM_PROFILE.stateFormat, AUTHORIZED_PROFILE.stateFormat, CONVERSION_STATE_FORMAT].includes(snapshot?.format)) return KoGlobalState.fromSnapshot(snapshot);
   assertExactKeys(snapshot, [
     'format', 'networkId', 'suite', 'sequence', 'parametersRoot', 'identitiesRoot',
     'replayRoot', 'root', 'accounts',
@@ -186,11 +187,12 @@ class VlockLedger {
     }
     this.#coAuthorizations = new Map();
     const protocolVersion = String(options.protocolVersion ?? VERSION_STRING);
-    if ((['0.5.0-sovereign-ko.1', KO_PROGRAM_PROTOCOL, AUTHORIZED_PROTOCOL].includes(protocolVersion)) !== Boolean(this.#nativePolicy)) {
+    if ((['0.5.0-sovereign-ko.1', KO_PROGRAM_PROTOCOL, AUTHORIZED_PROTOCOL, CONVERSION_PROTOCOL].includes(protocolVersion)) !== Boolean(this.#nativePolicy)) {
       throw new LedgerError('KO_POLICY_REQUIRED', 'This protocol requires its genesis-bound .ko policy.');
     }
-    if (([KO_PROGRAM_PROTOCOL, AUTHORIZED_PROTOCOL].includes(protocolVersion)) !== (this.#state instanceof KoGlobalState)
-      || (this.#state instanceof KoGlobalState && (protocolVersion === AUTHORIZED_PROTOCOL) !== Boolean(this.#state.deploymentPolicy))) {
+    if (([KO_PROGRAM_PROTOCOL, AUTHORIZED_PROTOCOL, CONVERSION_PROTOCOL].includes(protocolVersion)) !== (this.#state instanceof KoGlobalState)
+      || (this.#state instanceof KoGlobalState && ([AUTHORIZED_PROTOCOL, CONVERSION_PROTOCOL].includes(protocolVersion)) !== Boolean(this.#state.deploymentPolicy))
+      || (this.#state instanceof KoGlobalState && (protocolVersion === CONVERSION_PROTOCOL) !== Boolean(this.#state.conversion))) {
       throw new LedgerError('KO_PROGRAM_PROFILE_REQUIRED', 'Contract state and protocol must be activated together.');
     }
     Object.defineProperties(this, {
@@ -287,7 +289,7 @@ class VlockLedger {
   }
 
   #assertNativeTransfer(act) {
-    if (act instanceof ContractEvent) return;
+    if (act instanceof ContractEvent || act instanceof BtcEvent) return;
     if (!this.#nativePolicy) return;
     executeKoPolicy(this.#nativePolicy, 'transfer', {
       'transfer.amountAtomic': act.amountAtomic.toString(), 'transfer.nonce': act.nonce.toString(),
@@ -308,6 +310,10 @@ class VlockLedger {
   }
 
   #assertIndividuallyFeasible(act) {
+    if (act instanceof BtcEvent) {
+      if (!this.#state.conversion) throw new LedgerError('BTC_CONVERSION_NOT_ACTIVE', 'Bitcoin conversion requires a v10 genesis.');
+      this.#state.applyConstellation([act]); return;
+    }
     if (act instanceof ContractEvent) {
       if (!(this.#state instanceof KoGlobalState)) throw new LedgerError('KO_PROGRAM_NOT_ACTIVE', 'Contract transactions require a v7 genesis.');
       this.#state.applyConstellation([act]); return;
@@ -323,6 +329,8 @@ class VlockLedger {
 
   #normalizeHybridAuthorization(act, evidence = undefined) {
     if (!this.requireHybridTransferAuthorization && evidence === undefined) return null;
+    // A conversão não move valor de quem envia: o crédito sai da reserva para o destino escrito no Bitcoin.
+    if (act instanceof BtcEvent && evidence === undefined) return null;
     if (!evidence || evidence.authorization === undefined || evidence.publicIdentity === undefined) {
       throw new LedgerError('HYBRID_AUTHORIZATION_REQUIRED', 'hybrid transfer authorization and public identity are required');
     }
@@ -356,6 +364,10 @@ class VlockLedger {
     if (!Array.isArray(supplied)) throw new LedgerError('INVALID_CO_AUTHORIZATION', 'coAuthorizations must be an array');
     if (supplied.length > authorityGate.MAX_CO_SIGNERS) {
       throw new LedgerError('INVALID_CO_AUTHORIZATION', `at most ${authorityGate.MAX_CO_SIGNERS} co-authorizations per act`);
+    }
+    if (act instanceof BtcEvent) {
+      if (supplied.length) throw new LedgerError('UNEXPECTED_CO_AUTHORIZATION', 'Bitcoin conversion events do not move the sender value');
+      return null;
     }
     const policy = this.#authorityPolicies.get(act.senderAddress);
     if (!policy) {
@@ -885,7 +897,7 @@ class VlockLedger {
 
   static fromSnapshot(snapshot, options = {}) {
     assertExactKeys(snapshot, ['format', 'networkId', 'protocolVersion', 'state', 'graph', 'root',
-      ...(['0.5.0-sovereign-ko.1', KO_PROGRAM_PROTOCOL, AUTHORIZED_PROTOCOL].includes(snapshot?.protocolVersion) ? ['nativePolicyHash'] : []),
+      ...(['0.5.0-sovereign-ko.1', KO_PROGRAM_PROTOCOL, AUTHORIZED_PROTOCOL, CONVERSION_PROTOCOL].includes(snapshot?.protocolVersion) ? ['nativePolicyHash'] : []),
       ...(snapshot && typeof snapshot === 'object' && Object.hasOwn(snapshot, 'authorityPoliciesHash') ? ['authorityPoliciesHash'] : [])], 'ledger snapshot');
     if (snapshot.format !== 'vlock7sin-ledger-js-v1') throw new LedgerError('INVALID_LEDGER_SNAPSHOT', 'unsupported ledger snapshot');
     if (typeof snapshot.networkId !== 'string' || typeof snapshot.protocolVersion !== 'string'

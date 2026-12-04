@@ -15,7 +15,7 @@
 proposta no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.12.2 · .ko Studio · Gênese v9**
+**Native Chain · Console 1.13.0 · .ko Studio · Gênese v10**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -35,6 +35,19 @@ e um console que inicia quatro processos validadores no seu computador.
 [Releases](https://github.com/7dsol3/konaet-sovereign-spec/releases)
 
 ![Mapa de alto nível: regras .ko, validação, VLOCK7SIN e estado; Money DNA e ativos com identidades próprias.](assets/konaet-architecture.svg)
+
+## Edição 1.13: conversão BTC → KoBTC → SND
+
+- **[Conversão](CONVERSAO-BTC.md):** o BTC encerra a forma antiga numa saída
+  `OP_RETURN` com valor, que ninguém consegue gastar, e o mesmo valor nasce na
+  Konaet como KoBTC, um recibo com origem conferível. O KoBTC dá direito a SND
+  da reserva de conversão, sem custódia: ninguém recebe o BTC.
+- **Observador Bitcoin no consenso:** a rede guarda os cabeçalhos do Bitcoin no
+  estado e confere prova de trabalho, ajuste de dificuldade e cadeia com mais
+  trabalho. Testado com 60 cabeçalhos reais da mainnet.
+- **Gênese v10:** nasce fechada e abre quando o Bitcoin confirma a prova `.ots`
+  do arquivo de abertura. Quatro validadores convertem, sincronizam e refazem o
+  estado pelo WAL nos testes. A conversão no Bitcoin real espera revisão externa.
 
 ## Edição 1.12: selo pós-quântico e portão de legitimidade
 

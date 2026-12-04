@@ -14,7 +14,8 @@ const { normalizePublicIdentity } = require('../../vlock7sin-js/src/hybridCrypto
 const { validateKoPolicy } = require('../../vlock7sin-js/src/koPolicy');
 const { KoGlobalState } = require('../../vlock7sin-js/src/koState');
 const { FORMAT: KO_PROGRAM_FORMAT, PROTOCOL: KO_PROGRAM_PROTOCOL, PROFILE: KO_PROGRAM_PROFILE,
-  AUTHORIZED_FORMAT, AUTHORIZED_PROTOCOL, AUTHORIZED_PROFILE, normalizeDeploymentPolicy } = require('../../vlock7sin-js/src/koConsensusProfile');
+  AUTHORIZED_FORMAT, AUTHORIZED_PROTOCOL, AUTHORIZED_PROFILE, CONVERSION_FORMAT, CONVERSION_PROTOCOL, normalizeDeploymentPolicy } = require('../../vlock7sin-js/src/koConsensusProfile');
+const { ConversionRegistry, RESERVE_ADDRESS, normalizeParams: normalizeConversionParams, paramsHashOf } = require('../../vlock7sin-js/src/btcConversion');
 const { verifyGenesis0 } = require('./Genesis0');
 
 // Gênese 0 oficial da KONAET (texto, hash SHA3-512 e assinatura do fundador). Toda gênese v9
@@ -71,6 +72,28 @@ const KO_EXACT_FIELDS = Object.freeze([
 const KO_PROGRAM_EXACT_FIELDS = Object.freeze([...KO_EXACT_FIELDS, 'contractRuntime']);
 const AUTHORIZED_EXACT_FIELDS = Object.freeze([...KO_PROGRAM_EXACT_FIELDS, 'deploymentPolicy']);
 const FOUNDATION_EXACT_FIELDS = Object.freeze([...AUTHORIZED_EXACT_FIELDS, 'foundation']);
+// v10: a v9 mais os parâmetros da conversão BTC -> KoBTC -> SND (CONVERSAO-BTC.md).
+const CONVERSION_EXACT_FIELDS = Object.freeze([...FOUNDATION_EXACT_FIELDS, 'conversion']);
+const DOMAIN_CONVERSION_GENESIS = Buffer.from('KONAET/SOVEREIGN/GENESIS/v10-btc-conversion\0', 'ascii');
+
+/** Parâmetros da conversão: a raiz das contas iniciais entra neles e a reserva precisa estar alocada. */
+function conversionParams(input, allocations, networkId) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new SovereignGenesisError('CONVERSION_REQUIRED', 'The v10 genesis requires conversion parameters.');
+  const accountsRoot = new GlobalState({ networkId, balances: allocations.map(({ address, amountAtomic }) => [address, BigInt(amountAtomic)]) })
+    .accountRoot().toString('hex');
+  if (input.genesisAccountsRoot !== undefined && input.genesisAccountsRoot !== accountsRoot) {
+    throw new SovereignGenesisError('CONVERSION_ACCOUNTS_MISMATCH', 'Conversion parameters commit to different genesis accounts.');
+  }
+  let params;
+  try { params = normalizeConversionParams({ ...input, genesisAccountsRoot: accountsRoot }); } catch (error) {
+    throw new SovereignGenesisError('CONVERSION_PARAMS_INVALID', 'Conversion parameters are invalid.', { cause: error.code || error.message });
+  }
+  const reserve = allocations.find(({ address }) => address === RESERVE_ADDRESS);
+  if (!reserve || reserve.amountAtomic !== params.reserveAtomic) {
+    throw new SovereignGenesisError('CONVERSION_RESERVE_MISMATCH', `The conversion reserve ${RESERVE_ADDRESS} must be allocated exactly reserveAtomic.`);
+  }
+  return params;
+}
 
 class SovereignGenesisError extends Error {
   constructor(code, message, details = undefined) {
@@ -254,8 +277,12 @@ function officialFoundation(record) {
 }
 
 function materialize(options) {
-  const founded = options.format === FOUNDATION_FORMAT || options.foundation != null;
-  if (founded && options.format !== undefined && options.format !== FOUNDATION_FORMAT) {
+  const converting = options.format === CONVERSION_FORMAT || options.conversion != null;
+  if (converting && options.format !== undefined && options.format !== CONVERSION_FORMAT) {
+    throw new SovereignGenesisError('CONVERSION_FORMAT', 'Only the v10 genesis carries conversion parameters.');
+  }
+  const founded = converting || options.format === FOUNDATION_FORMAT || options.foundation != null;
+  if (founded && !converting && options.format !== undefined && options.format !== FOUNDATION_FORMAT) {
     throw new SovereignGenesisError('GENESIS0_FORMAT', 'Only the v9 genesis carries the foundation record.');
   }
   if (founded && options.foundation == null) throw new SovereignGenesisError('GENESIS0_REQUIRED', 'The v9 genesis requires the Genesis 0 record.');
@@ -263,7 +290,7 @@ function materialize(options) {
   const authorized = founded || options.format === AUTHORIZED_FORMAT || options.contractRuntime?.deploymentAuthorization === AUTHORIZED_PROFILE.deploymentAuthorization;
   const programs = authorized || options.format === KO_PROGRAM_FORMAT || options.contractRuntime != null;
   const programProfile = authorized ? AUTHORIZED_PROFILE : KO_PROGRAM_PROFILE;
-  const programProtocol = authorized ? AUTHORIZED_PROTOCOL : KO_PROGRAM_PROTOCOL;
+  const programProtocol = converting ? CONVERSION_PROTOCOL : authorized ? AUTHORIZED_PROTOCOL : KO_PROGRAM_PROTOCOL;
   if (programs && !canonicalBytes(options.contractRuntime).equals(canonicalBytes(programProfile))) {
     throw new SovereignGenesisError('KO_PROGRAM_PROFILE_MISMATCH', 'Contract runtime must match the supported consensus profile.');
   }
@@ -298,7 +325,7 @@ function materialize(options) {
   if (programs && (consensusSignatureProfile !== ED25519_PROFILE || transferAuthorizationProfile || transportSignatureProfile)) {
     throw new SovereignGenesisError('KO_PROGRAM_SIGNATURE_PROFILE', 'Contract consensus currently requires the Ed25519 identity profile.');
   }
-  const expectedFormat = founded ? FOUNDATION_FORMAT : authorized ? AUTHORIZED_FORMAT : programs ? KO_PROGRAM_FORMAT : nativePolicy ? KO_POLICY_FORMAT
+  const expectedFormat = converting ? CONVERSION_FORMAT : founded ? FOUNDATION_FORMAT : authorized ? AUTHORIZED_FORMAT : programs ? KO_PROGRAM_FORMAT : nativePolicy ? KO_POLICY_FORMAT
     : transportSignatureProfile === HYBRID_BINARY_TRANSPORT_PROFILE ? HYBRID_BINARY_TRANSPORT_FORMAT
       : transportSignatureProfile ? HYBRID_TRANSPORT_FORMAT : transferAuthorizationProfile ? HYBRID_TRANSFER_FORMAT
         : consensusSignatureProfile === HYBRID_PROFILE ? HYBRID_FORMAT : FORMAT;
@@ -314,13 +341,14 @@ function materialize(options) {
             : consensusSignatureProfile === HYBRID_PROFILE ? DEFAULT_HYBRID_PROTOCOL_VERSION : DEFAULT_PROTOCOL_VERSION), 'protocolVersion', 32);
   if ((programs && protocolVersion !== programProtocol)
     || (!programs && ((nativePolicy && protocolVersion !== KO_PROTOCOL_VERSION)
-      || (!nativePolicy && [KO_PROTOCOL_VERSION, KO_PROGRAM_PROTOCOL, AUTHORIZED_PROTOCOL].includes(protocolVersion))))) {
+      || (!nativePolicy && [KO_PROTOCOL_VERSION, KO_PROGRAM_PROTOCOL, AUTHORIZED_PROTOCOL, CONVERSION_PROTOCOL].includes(protocolVersion))))) {
     throw new SovereignGenesisError('KO_PROTOCOL_MISMATCH', 'The .ko protocol and policy must be activated together.');
   }
   const validators = normalizeValidators(options.validators, consensusSignatureProfile, transportSignatureProfile);
   const minimumThreshold = Math.floor((2 * validators.length) / 3) + 1;
   const threshold = boundedInteger(options.threshold ?? minimumThreshold, 'threshold', minimumThreshold, validators.length);
   const allocations = normalizeAllocations(options.allocations);
+  const conversion = converting ? conversionParams(options.conversion, allocations, networkId) : null;
   const parameters = normalizeParameters(programs ? { ...options.parameters,
     maxActs: options.parameters?.maxActs ?? KO_PROGRAM_PROFILE.actsPerClosure,
     maxBytes: options.parameters?.maxBytes ?? KO_PROGRAM_PROFILE.closureBytes } : options.parameters);
@@ -353,17 +381,20 @@ function materialize(options) {
   if (programs) base.contractRuntime = programProfile;
   if (authorized) base.deploymentPolicy = deploymentPolicy;
   if (founded) base.foundation = foundation;
+  if (converting) base.conversion = conversion;
   const parametersRoot = hash(DOMAIN_PARAMETERS, { networkId: base.networkId, protocolVersion, asset, parameters,
     ...(nativePolicy ? { nativePolicy: { profile: nativePolicy.profile, sourceSha256: nativePolicy.sourceSha256,
       programSha256: nativePolicy.programSha256 } } : {}),
     ...(programs ? { contractRuntime: programProfile } : {}),
     ...(authorized ? { deploymentPolicy } : {}),
+    ...(converting ? { conversion: paramsHashOf(conversion) } : {}),
   });
   const identitiesRoot = hash(DOMAIN_IDENTITIES, { networkId: base.networkId, validators, threshold });
   const replayRoot = hash(DOMAIN_REPLAY, { networkId: base.networkId, protocolVersion, createdAt: base.createdAt });
   const State = programs ? KoGlobalState : GlobalState;
   const state = new State({
     ...(authorized ? { deploymentPolicy } : {}),
+    ...(converting ? { conversion: ConversionRegistry.create(conversion) } : {}),
     networkId,
     balances: allocations.map(({ address, amountAtomic }) => [address, BigInt(amountAtomic)]),
     parametersRoot,
@@ -378,7 +409,7 @@ function materialize(options) {
     stateRoot: state.root().toString('hex'),
   });
   return { body, state, genesisId: hash(
-    founded ? DOMAIN_FOUNDATION_GENESIS : authorized ? Buffer.from('KONAET/SOVEREIGN/GENESIS/v8-ko-admission\0', 'ascii') : programs ? Buffer.from('KONAET/SOVEREIGN/GENESIS/v7-ko-program\0', 'ascii') : nativePolicy ? DOMAIN_KO_GENESIS
+    converting ? DOMAIN_CONVERSION_GENESIS : founded ? DOMAIN_FOUNDATION_GENESIS : authorized ? Buffer.from('KONAET/SOVEREIGN/GENESIS/v8-ko-admission\0', 'ascii') : programs ? Buffer.from('KONAET/SOVEREIGN/GENESIS/v7-ko-program\0', 'ascii') : nativePolicy ? DOMAIN_KO_GENESIS
       : transportSignatureProfile === HYBRID_BINARY_TRANSPORT_PROFILE ? DOMAIN_HYBRID_BINARY_TRANSPORT_GENESIS
         : transportSignatureProfile ? DOMAIN_HYBRID_TRANSPORT_GENESIS
           : transferAuthorizationProfile ? DOMAIN_HYBRID_TRANSFER_GENESIS
@@ -393,7 +424,8 @@ function createGenesis(options = {}) {
 }
 
 function validateGenesis(genesis) {
-  const founded = genesis?.format === FOUNDATION_FORMAT;
+  const converting = genesis?.format === CONVERSION_FORMAT;
+  const founded = converting || genesis?.format === FOUNDATION_FORMAT;
   const authorized = founded || genesis?.format === AUTHORIZED_FORMAT;
   const programs = authorized || genesis?.format === KO_PROGRAM_FORMAT;
   const koNative = genesis?.format === KO_POLICY_FORMAT || programs;
@@ -404,7 +436,7 @@ function validateGenesis(genesis) {
     || (koNative && genesis.transferAuthorizationProfile === HYBRID_TRANSFER_PROFILE);
   const hybrid = genesis?.format === HYBRID_FORMAT || transferHybrid
     || (koNative && genesis.consensusSignatureProfile === HYBRID_PROFILE);
-  exactObject(genesis, founded ? FOUNDATION_EXACT_FIELDS : authorized ? AUTHORIZED_EXACT_FIELDS : programs ? KO_PROGRAM_EXACT_FIELDS : koNative ? KO_EXACT_FIELDS : transportHybrid ? HYBRID_TRANSPORT_EXACT_FIELDS
+  exactObject(genesis, converting ? CONVERSION_EXACT_FIELDS : founded ? FOUNDATION_EXACT_FIELDS : authorized ? AUTHORIZED_EXACT_FIELDS : programs ? KO_PROGRAM_EXACT_FIELDS : koNative ? KO_EXACT_FIELDS : transportHybrid ? HYBRID_TRANSPORT_EXACT_FIELDS
     : transferHybrid ? HYBRID_TRANSFER_EXACT_FIELDS : hybrid ? HYBRID_EXACT_FIELDS : EXACT_FIELDS, 'genesis');
   if (hybrid && genesis.consensusSignatureProfile !== HYBRID_PROFILE) {
     throw new SovereignGenesisError('INVALID_SIGNATURE_PROFILE', 'Hybrid genesis signature profile is unsupported.');
@@ -433,9 +465,10 @@ function validateGenesis(genesis) {
 
 function stateFromGenesis(genesis) {
   const canonical = validateGenesis(genesis);
-  const State = [KO_PROGRAM_FORMAT, AUTHORIZED_FORMAT, FOUNDATION_FORMAT].includes(canonical.format) ? KoGlobalState : GlobalState;
+  const State = [KO_PROGRAM_FORMAT, AUTHORIZED_FORMAT, FOUNDATION_FORMAT, CONVERSION_FORMAT].includes(canonical.format) ? KoGlobalState : GlobalState;
   return new State({
     ...(canonical.deploymentPolicy ? { deploymentPolicy: canonical.deploymentPolicy } : {}),
+    ...(canonical.conversion ? { conversion: ConversionRegistry.create(canonical.conversion) } : {}),
     networkId: Number(canonical.networkId),
     balances: canonical.allocations.map(({ address, amountAtomic }) => [address, BigInt(amountAtomic)]),
     parametersRoot: canonical.parametersRoot,
@@ -446,6 +479,9 @@ function stateFromGenesis(genesis) {
 
 module.exports = Object.freeze({
   FOUNDATION_FORMAT,
+  CONVERSION_FORMAT,
+  CONVERSION_PROTOCOL,
+  RESERVE_ADDRESS,
   GENESIS0,
   KO_PROGRAM_FORMAT,
   AUTHORIZED_FORMAT,
