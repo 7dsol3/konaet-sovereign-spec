@@ -1,6 +1,6 @@
 {
   "schema": "konaet.spec.publication-manifest.v1",
-  "edition": "1.12.1",
+  "edition": "1.12.2",
   "purpose": "Integrity inventory for executable nodes, console, runtime and documentation",
   "publicNetworkDeployed": false,
   "containsProductionKeys": false,
@@ -112,8 +112,8 @@
     },
     {
       "path": "GENESE-0.md",
-      "bytes": 7036,
-      "sha256": "4889d604595244534531ebe90861a0e1c61217c870a509e8aef445fb8d52b468"
+      "bytes": 7167,
+      "sha256": "ef90f8fc6d93abeae4f716c2637ef849507f95762da8e32f953c2d58cf290144"
     },
     {
       "path": "Iniciar-Konaet.bat",
@@ -178,7 +178,7 @@
     {
       "path": "README.md",
       "bytes": 20056,
-      "sha256": "bc39c9b06f46608b45bd6bb014c5882ea6c0b9f36481bf20eaf1ae680452634b"
+      "sha256": "c8b20a448fd04a7bccac15344fa8471647c219a4afc5dc8077c458972880234a"
     },
     {
       "path": "RECOVERY.md",
@@ -187,8 +187,8 @@
     },
     {
       "path": "RELEASE-NOTES.md",
-      "bytes": 10593,
-      "sha256": "21128324e591452755ed9a13a448ccbfffad92fcc3db0c0ab3dfe70dcab665df"
+      "bytes": 11291,
+      "sha256": "31cb8bb8c2b2221775b54fe1aa4b346e46eb33e5da7a9d8f8f7a5159b9710644"
     },
     {
       "path": "REMOTE-VALIDATION.md",
@@ -198,7 +198,7 @@
     {
       "path": "SECURITY.md",
       "bytes": 4775,
-      "sha256": "89dc16b15cad59982ae9146e30ff7ccaed6b3e84ac7930e56f791aafdbb85ca6"
+      "sha256": "4853e2d4c98a4f5be3553adbf0ffef6c290962adc3ae9ac5ee3ca91bb5f03981"
     },
     {
       "path": "SOCIAL-RECEIPTS.md",
@@ -493,7 +493,7 @@
     {
       "path": "chain/package.json",
       "bytes": 100,
-      "sha256": "c50658149eaa0c358012fe2ff078aec0c945247666aa0a650c8e04ce93e1104d"
+      "sha256": "432668413c6141e4785f91e79c25a6cbd6626b2d7ee0a1ee644b93d897510e51"
     },
     {
       "path": "chain/scripts/buildIndependentGenesis.js",
@@ -818,7 +818,7 @@
     {
       "path": "docs/autoria.html",
       "bytes": 7767,
-      "sha256": "b74408131cc9044af6000297b20c6741b741ddc20dbca65393c8f524a5991258"
+      "sha256": "9100c12c27384334c2b909499e6e56b89f0e570eabb2d9bdb57fa22a65e19402"
     },
     {
       "path": "docs/autoria.mjs",
@@ -837,8 +837,8 @@
     },
     {
       "path": "docs/autoria/genesis-0-pq.json.ots",
-      "bytes": 897,
-      "sha256": "50412235ad98a9457e78c3d7c0ba9adad6d975fc8be205d45508c2957379cf88"
+      "bytes": 4619,
+      "sha256": "95d081d434aad8d2b03721aa0d9960698bcbf4bac9d79114b5260d5f2e3a6c9f"
     },
     {
       "path": "docs/autoria/genesis-0.json",
@@ -918,7 +918,7 @@
     {
       "path": "docs/genese.html",
       "bytes": 6688,
-      "sha256": "3807b6a5c56cd12d0718a2d55d6c17e55ad1cecf8cdaf586dac6c0b090e0274e"
+      "sha256": "cacf0e4567d2dc1f15928f4642c9411633a3512266b5bfe79c69a1ec2fd8487c"
     },
     {
       "path": "docs/genese.mjs",
@@ -928,7 +928,7 @@
     {
       "path": "docs/index.html",
       "bytes": 6011,
-      "sha256": "0df355c5036103b9f78a144af4056f13b90be6ec66042d7e1354f1c942e4bec1"
+      "sha256": "565dc0f9635aed9c490a78dc64ffe241d763f72723c4ad8d7ab18b63fa1d271b"
     },
     {
       "path": "docs/policy-runtime.mjs",
@@ -953,7 +953,7 @@
     {
       "path": "docs/regras.html",
       "bytes": 4416,
-      "sha256": "7b757a4e857cffcc14fc07a961cff655fd1ddd3d4068ba358a492051726825f5"
+      "sha256": "13ecffe7d1fc0bc262962c80b8c3221d1880c163cd0df263869358beebda6a35"
     },
     {
       "path": "docs/regras.mjs",
@@ -1298,12 +1298,12 @@
     {
       "path": "package-lock.json",
       "bytes": 846,
-      "sha256": "1ca6519829198f046faed9de945a2ae045c33fd383838d4b286d0fb0f8f897e9"
+      "sha256": "7e6c971f75bb8670a6920bf2b6399e106b457c54c9fe98816fcbde0a62d763f8"
     },
     {
       "path": "package.json",
       "bytes": 789,
-      "sha256": "54e74f6ff297217a5296c82ddc01ea71c12a0a6ca8a9104ab8c1b7951f5d861b"
+      "sha256": "2cd461864f35eb4242f6c270f37277e3d61c241c7e8ce070576d3e373653a7c1"
     },
     {
       "path": "polyglot/DEPENDENCIES.md",
@@ -1462,8 +1462,8 @@
     },
     {
       "path": "tests/genese-0-pq-browser.test.mjs",
-      "bytes": 3483,
-      "sha256": "8ce4c8fa6d4bf9c617a5ff126062c96cab9248bdbd96bc46f47a96bb95571662"
+      "bytes": 4804,
+      "sha256": "6f0f28a1ab67b6c2f7257c5f4a72e9a1b97001add169549797b75dee0ffc4494"
     },
     {
       "path": "tests/genesis-0.test.cjs",

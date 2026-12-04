@@ -113,7 +113,7 @@ A Gênese 0 não muda: o selo só aponta para o hash e a assinatura dela, e o
 | Identidade híbrida | Ed25519 + ML-DSA-65 + ML-KEM-768, impressão digital `a4b67b404771947c6f5cde023e6e89bd9aa5bf3f8984b401ae04940a50e8f276` |
 | Não antes de | bloco 978685 do Bitcoin, `00000000000000000000e6d630c6a4435538d112b5ac74fd8323a3648a85e3f2` |
 | SHA3-512 do selo | `f6700e09f6a731f73da755484452018748797b28dee74587f64e1bd2e449267a` `4f2df28547dec3095cc30695f2b4e0d5a9f632f51983402140d18b9b689fecef` |
-| Não depois de | carimbo do OpenTimestamps enviado, confirmação no Bitcoin a caminho: [`genesis-0-pq.json.ots`](docs/autoria/genesis-0-pq.json.ots) |
+| Não depois de | bloco 978691 do Bitcoin (2026-12-04 02:03:38 UTC, 03/12/2026 às 23:03:38 em Brasília), pelos calendários alice e bob do OpenTimestamps; também nos blocos 978704 (catallaxy) e 978715 (eternitywall): [`genesis-0-pq.json.ots`](docs/autoria/genesis-0-pq.json.ots) |
 
 Como o selo é feito:
 

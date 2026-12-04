@@ -1,3 +1,15 @@
+KONAET 1.12.2 / Selo pós-quântico gravado no Bitcoin
+
+- O carimbo do selo pós-quântico (`docs/autoria/genesis-0-pq.json.ots`) foi
+  confirmado no Bitcoin: bloco 978691 (2026-12-04 02:03:38 UTC) pelos
+  calendários alice e bob do OpenTimestamps, bloco 978704 pelo catallaxy e
+  bloco 978715 pelo eternitywall. Com o bloco 978685 citado no próprio selo, a
+  ligação entre a chave Ed25519 da Gênese 0 e a chave ML-DSA-65 do fundador
+  fica presa entre dois blocos do Bitcoin.
+- A página da Gênese 0 passa a mostrar o selo como "Selado", com "Gravado no
+  Bitcoin: bloco 978691", e confere a raiz Merkle de cada bloco.
+- Teste novo com as raízes Merkle dos blocos 978691, 978704 e 978715.
+
 KONAET 1.12.1 / Conta Merkle e selo na página da Autoria
 
 - **Conta Merkle** (`CONTA-MERKLE.md`): endereço `vq…` de 32 bytes, hash da raiz

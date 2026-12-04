@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { conferirSeloPq, hashDoSelo } from '../docs/genese-0-pq.mjs';
+import { readProof, expectedMerkleRoot } from '../docs/autoria-ots.mjs';
 
 const require = createRequire(import.meta.url);
 const { crypto: vcrypto } = require('../chain/vlock7sin-js/src');
@@ -46,4 +47,21 @@ test('selo oficial publicado, quando existir: nós e página concordam', { skip:
   verifyGenesis0Pq(published, official);
   const r = await conferirSeloPq(published, official);
   assert.equal(r.ok, true, JSON.stringify(r.passos));
+});
+
+test('o selo pós-quântico está gravado no Bitcoin nos blocos 978691, 978704 e 978715', async () => {
+  const bytes = fs.readFileSync(new URL('../docs/autoria/genesis-0-pq.json', import.meta.url));
+  const published = JSON.parse(bytes.toString('utf8'));
+  const proof = await readProof(new Uint8Array(fs.readFileSync(new URL('../docs/autoria/genesis-0-pq.json.ots', import.meta.url))));
+  assert.equal(proof.fileDigest, crypto.createHash('sha256').update(bytes).digest('hex'));
+  const raizes = {
+    978691: '9a74339959163c055347f2ea58c2af84751afafbd45c3a666156682bc3012a92',
+    978704: '019d9b3587bb3f4baaf1482c69085a12496600397c4fd51a17d3bf110918b0c1',
+    978715: '678e38989314605dd7d5ab6fae2dc303a31ec79198c01620975c96059cb3a5b0',
+  };
+  assert.equal(proof.attestations.filter(item => item.kind === 'pending').length, 0);
+  const anchors = proof.attestations.filter(item => item.kind === 'bitcoin');
+  assert.deepEqual([...new Set(anchors.map(item => item.height))].sort(), [978691, 978704, 978715]);
+  for (const anchor of anchors) assert.equal(expectedMerkleRoot(anchor), raizes[anchor.height]);
+  assert.ok(published.bitcoin_not_before.height < Math.min(...anchors.map(item => item.height)), 'a data fica presa entre dois blocos');
 });
