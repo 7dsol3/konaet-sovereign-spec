@@ -1,6 +1,6 @@
 {
   "schema": "konaet.spec.publication-manifest.v1",
-  "edition": "1.11.1",
+  "edition": "1.12.0",
   "purpose": "Integrity inventory for executable nodes, console, runtime and documentation",
   "publicNetworkDeployed": false,
   "containsProductionKeys": false,
@@ -66,6 +66,11 @@
       "sha256": "b127d1236dded287f927857e489861a0f291730095c1dca63b2c8a27115cb395"
     },
     {
+      "path": "AUTHORITY-GATE.md",
+      "bytes": 4341,
+      "sha256": "5a3ab5af737f5b7a523942703393678b4f77bef4329719529f2894ce35cec27c"
+    },
+    {
       "path": "AUTORIA.md",
       "bytes": 5208,
       "sha256": "e0ea894879dcd12355f4b07bca9e004782dcf34976d17a643193f8a94a0c3fce"
@@ -102,8 +107,8 @@
     },
     {
       "path": "GENESE-0.md",
-      "bytes": 4383,
-      "sha256": "d75a122e07e0161572225713d21e2fb4982ab28f7b9af5f365b7af736af7a9d1"
+      "bytes": 7036,
+      "sha256": "4889d604595244534531ebe90861a0e1c61217c870a509e8aef445fb8d52b468"
     },
     {
       "path": "Iniciar-Konaet.bat",
@@ -157,8 +162,8 @@
     },
     {
       "path": "NOTICE",
-      "bytes": 999,
-      "sha256": "7195df32e550fa4e847356dca748519a8b10b0231bb6677d9429fb4843f04e3a"
+      "bytes": 1214,
+      "sha256": "6a7d34dd47fc978ce147dab6dcbf238dd0f94c535c5132b85da0c6738c1ad6cb"
     },
     {
       "path": "PROTOCOL.md",
@@ -167,8 +172,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 19052,
-      "sha256": "ecbbedb3ec7a9c3184bcb210617066726dd7b8a6a710449bec3a959d6b8798a4"
+      "bytes": 19740,
+      "sha256": "77e177fa788c11e64a5e11907723b52e9dc0af3da58c59d36458883b414fd089"
     },
     {
       "path": "RECOVERY.md",
@@ -177,8 +182,8 @@
     },
     {
       "path": "RELEASE-NOTES.md",
-      "bytes": 8555,
-      "sha256": "84bd97062bafacb80352eaa35e5683f3ced12d1b6a39efc9592e7b16c4fb126c"
+      "bytes": 9910,
+      "sha256": "8454b2cff2748a327808c707ec52df9a80898456afc42066b86da483c1e4fad9"
     },
     {
       "path": "REMOTE-VALIDATION.md",
@@ -188,7 +193,7 @@
     {
       "path": "SECURITY.md",
       "bytes": 4775,
-      "sha256": "ced286cfb1dff84fbf942bb4692befb4ac8e2b6a42c1084ad11004d5411c84df"
+      "sha256": "c20dfd959c3732cba225ab20dd165b0df4fb4dd15e5966f228ddc4325107e8c3"
     },
     {
       "path": "SOCIAL-RECEIPTS.md",
@@ -431,6 +436,11 @@
       "sha256": "a48b44124bd85d5a8f15843c7049e96bf3b6cd1cd45e3499c733b70b47ceaf7a"
     },
     {
+      "path": "chain/network/sovereign/Genesis0Pq.js",
+      "bytes": 8463,
+      "sha256": "ba0fdc5b0cabab81d23b617e6676eae95f3c3889bdc6e9d13835173fe04d9d42"
+    },
+    {
       "path": "chain/network/sovereign/HybridRoundChangeQuorum.js",
       "bytes": 13338,
       "sha256": "f28dfb52a7ce8801fa03069ff4cd50d8c49c2d0d6976c5a26605a5cfef5d141f"
@@ -478,7 +488,7 @@
     {
       "path": "chain/package.json",
       "bytes": 100,
-      "sha256": "43740bf72d37415bb48e6aa3e64bc1767e08bfc69a34d698bfb3a76596afe477"
+      "sha256": "9f96339d59b6c44fdc059811a54c409cec3bd340b92be0713c800b0081ddfad2"
     },
     {
       "path": "chain/scripts/buildIndependentGenesis.js",
@@ -519,6 +529,11 @@
       "path": "chain/vlock7sin-js/src/actum.js",
       "bytes": 26870,
       "sha256": "c316453b346a5e387b6fe0bb9097d80a6ff84e0c8118b7922e5be10f30c3aff6"
+    },
+    {
+      "path": "chain/vlock7sin-js/src/authorityGate.js",
+      "bytes": 20162,
+      "sha256": "b7689ac7f996ed08344f7351229b800f4070fbb24ed53fde2fc6d092f87d0c78"
     },
     {
       "path": "chain/vlock7sin-js/src/causalGraph.js",
@@ -582,8 +597,8 @@
     },
     {
       "path": "chain/vlock7sin-js/src/index.js",
-      "bytes": 5138,
-      "sha256": "1abbb428fa7ec0a31e95e5ecef376358b5276e0fb283e5f6c20b61df59d61fc5"
+      "bytes": 5463,
+      "sha256": "f57bd406f30c1c07a6a502d0e7aea0dd3156fc7d92538ade4e1e86a06fadec84"
     },
     {
       "path": "chain/vlock7sin-js/src/koCausalGraph.js",
@@ -612,8 +627,8 @@
     },
     {
       "path": "chain/vlock7sin-js/src/ledger.js",
-      "bytes": 42899,
-      "sha256": "aa3b20bb97e83d768e2e3eec7f5b48c384b2766409e461568ab6d95851e2f846"
+      "bytes": 51853,
+      "sha256": "963d1ab4ded8c71b35a2fcf6670af16650b38b39eb0061fb169a6366504ed203"
     },
     {
       "path": "chain/vlock7sin-js/src/network.js",
@@ -659,6 +674,11 @@
       "path": "chain/vlock7sin-js/tests/actum.test.js",
       "bytes": 2945,
       "sha256": "015865479205c995a4c7935a1dfa52af4186e35176a116ab5da00f12186c7cb7"
+    },
+    {
+      "path": "chain/vlock7sin-js/tests/authority-gate.test.js",
+      "bytes": 17220,
+      "sha256": "3f36a4f95d4b59ac9d63758d866aca52116ea8fd6aa52b957cfcc5983f2b97c2"
     },
     {
       "path": "chain/vlock7sin-js/tests/causal.test.js",
@@ -783,7 +803,7 @@
     {
       "path": "docs/autoria.html",
       "bytes": 7767,
-      "sha256": "09b66561b09920c0b2f08f8ef8d493db11028115115e6700fdeb5269adaff965"
+      "sha256": "d47d5028e2fcd8b666be9d349db293fb4446af44a84156a0fb2c46b91d35f258"
     },
     {
       "path": "docs/autoria.mjs",
@@ -794,6 +814,16 @@
       "path": "docs/autoria/autoria-20261201-043932Z.txt.ots",
       "bytes": 2813,
       "sha256": "da58f2e4075918c0240dcd30207bafb55e05b852ea00562c78d2a6e1e3803f53"
+    },
+    {
+      "path": "docs/autoria/genesis-0-pq.json",
+      "bytes": 10940,
+      "sha256": "4699faba84a7a29bdb6f8db095224b80b4ad8700a7c53ae5062836fbc6acdf71"
+    },
+    {
+      "path": "docs/autoria/genesis-0-pq.json.ots",
+      "bytes": 897,
+      "sha256": "50412235ad98a9457e78c3d7c0ba9adad6d975fc8be205d45508c2957379cf88"
     },
     {
       "path": "docs/autoria/genesis-0.json",
@@ -856,29 +886,34 @@
       "sha256": "d020312ff50f657f4e76a0d274686a8d16fc446bef430262b68362134455d837"
     },
     {
+      "path": "docs/genese-0-pq.mjs",
+      "bytes": 6633,
+      "sha256": "ed488f5a6c7ca412db520c80b07ec1a826d092c595f5f926a4c5f8a27eea11d8"
+    },
+    {
       "path": "docs/genese-0.mjs",
       "bytes": 4908,
       "sha256": "45435edf1b1f8c692276d58ccb99bdb56e365f93a4bccadfb94857e5d9f874c7"
     },
     {
       "path": "docs/genese.css",
-      "bytes": 1201,
-      "sha256": "84544833d979339ca778396615eaf8260b6b36ee1213f94f8436e921a04b89a8"
+      "bytes": 1443,
+      "sha256": "d6555759256317a89b592d431973cbe77e6e36c1c411025eaff54481e1359360"
     },
     {
       "path": "docs/genese.html",
-      "bytes": 5814,
-      "sha256": "d10a648818c8914d030d3dc21ff42fef772722cbab9823c8ee56f7dfa7b29375"
+      "bytes": 6688,
+      "sha256": "6a1153cb0264b79e4e005ce6ea25ed2a3af681b843adb7d918dea6c8aa0baa41"
     },
     {
       "path": "docs/genese.mjs",
-      "bytes": 6224,
-      "sha256": "541a7c2bebbcb28d9cf9a632591f2589e0328a61688ab065cb4a3a3458f31122"
+      "bytes": 9046,
+      "sha256": "f576442a9c8b60d2283612815ae60898c334ffa5be27fee18606ac99bada175c"
     },
     {
       "path": "docs/index.html",
       "bytes": 6011,
-      "sha256": "edb7b6a3029925c25de6818b314e80949e420fbd50393d05d418487f3d9f2d81"
+      "sha256": "dfe673b55ccec37498ef808a9c1ccfc5a51db5c3158acd8bfeb487f820d9fb51"
     },
     {
       "path": "docs/policy-runtime.mjs",
@@ -903,7 +938,7 @@
     {
       "path": "docs/regras.html",
       "bytes": 4416,
-      "sha256": "299ff213450a13482cecc84589664d081c256259708024574455b4e7de3500ba"
+      "sha256": "69aa87e23cb536ddbb4ffcf4ec9aa3c7233f065502354f056d8723345691dfa2"
     },
     {
       "path": "docs/regras.mjs",
@@ -959,6 +994,16 @@
       "path": "docs/vendor/hashes/utils.js",
       "bytes": 5970,
       "sha256": "b611e93928b698835e80caf90e3386b1be8675d43319c8f330f0a07266c9dc78"
+    },
+    {
+      "path": "docs/vendor/post-quantum/LICENSE",
+      "bytes": 1109,
+      "sha256": "0dea4b70b40ca57e3cfe30186e3dbd245147fe4d83ac566e92e70203aac59034"
+    },
+    {
+      "path": "docs/vendor/post-quantum/ml-dsa65.js",
+      "bytes": 23635,
+      "sha256": "829bbca63b53cb4e970467cfd29e515d18f347a30768991ed44a00e33388e555"
     },
     {
       "path": "ecosystem/New-KonaetReceiptTrust.ps1",
@@ -1238,12 +1283,12 @@
     {
       "path": "package-lock.json",
       "bytes": 846,
-      "sha256": "f2e91054571668a881eab09d94bb56e396d41718aac7aa1781813bacc8f76e46"
+      "sha256": "438acf337e52ac9419abee55a134d4d4be4abaac20cc6388aa1dc9f3d050757c"
     },
     {
       "path": "package.json",
       "bytes": 789,
-      "sha256": "75fca17f7d48236e5d85fefd967f1e22ef70cf3f12e82fafbce66a8a986d8572"
+      "sha256": "72686716f44472fc7e13ac033c83bf348624de980a1483cecfc3e96130775b2b"
     },
     {
       "path": "polyglot/DEPENDENCIES.md",
@@ -1401,9 +1446,19 @@
       "sha256": "5140c09d58df562b105afcba38c5139a9c0a0745d70272885986cfb8d3c6041f"
     },
     {
+      "path": "tests/genese-0-pq-browser.test.mjs",
+      "bytes": 3483,
+      "sha256": "8ce4c8fa6d4bf9c617a5ff126062c96cab9248bdbd96bc46f47a96bb95571662"
+    },
+    {
       "path": "tests/genesis-0.test.cjs",
       "bytes": 5392,
       "sha256": "1748ff94a6beb681657f4d8987db654c00cd1b33d427d5597ec64084b6ae525e"
+    },
+    {
+      "path": "tests/genesis0-pq.test.cjs",
+      "bytes": 5197,
+      "sha256": "60d477ba11fbedbd636fb69972f6f44ad0d0c10c650a678e95f5cc13ff8df5a1"
     },
     {
       "path": "tests/ko-asset-standard.test.cjs",
@@ -1547,8 +1602,8 @@
     },
     {
       "path": "tools/files.mjs",
-      "bytes": 13997,
-      "sha256": "f8df760623724ff56da9e137fa4cc3f7d3854019742bc921e676471974e215d4"
+      "bytes": 14415,
+      "sha256": "68257a9b41a8e23d01d6cc190da9c1271ec40f4f80ee8db67b669941f4d26142"
     },
     {
       "path": "tools/ko.mjs",
@@ -1652,8 +1707,8 @@
     },
     {
       "path": "tools/verify-publication.mjs",
-      "bytes": 2940,
-      "sha256": "cdce70c12d5eaf04e4211de36cfd964d75ee2551094ff944075d99d3105d7008"
+      "bytes": 3873,
+      "sha256": "da9210289942814913968bf7549ad95e00990e9d393e84b9632a8565693c8947"
     },
     {
       "path": "tools/verify-transfer.mjs",

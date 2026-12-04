@@ -9,6 +9,9 @@ Third-party components included in this repository keep their own licenses:
 
 - docs/vendor/hashes: noble-hashes, MIT License, Copyright (c) 2022 Paul
   Miller. License text in docs/vendor/hashes/LICENSE.
+- docs/vendor/post-quantum/ml-dsa65.js: the ML-DSA-65 verifier from
+  noble-post-quantum 0.7.1, MIT License, Copyright (c) 2024 Paul Miller,
+  bundled with esbuild. License text in docs/vendor/post-quantum/LICENSE.
 - vendor/ws: ws, MIT License, Copyright (c) 2011 Einar Otto Stangvik,
   (c) 2013 Arnout Kazemier and contributors, (c) 2016 Luigi Pinca and
   contributors. License text in vendor/ws/LICENSE.

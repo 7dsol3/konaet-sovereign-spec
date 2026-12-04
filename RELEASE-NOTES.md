@@ -1,3 +1,23 @@
+KONAET 1.12.0 / Selo pós-quântico e portão de legitimidade
+
+- **Selo pós-quântico da Gênese 0** (`docs/autoria/genesis-0-pq.json`): a mesma
+  chave Ed25519 da Gênese 0 e uma chave ML-DSA-65 (FIPS 204) do fundador
+  assinam juntas o hash SHA3-512 da Gênese 0. A identidade híbrida traz também
+  ML-KEM-768 (FIPS 203). O selo cita um bloco do Bitcoin e foi carimbado pelo
+  OpenTimestamps. Assinado no computador do fundador. A Gênese 0 e o
+  `genesisId` da v9 não mudam. SHA3-512 `f6700e09…ecef`, não antes do bloco 978685 do Bitcoin.
+- A página da Gênese 0 ganha o painel *03 / Selo pós-quântico*: refaz o
+  SHA3-512, a impressão digital da identidade, a assinatura Ed25519 pela
+  WebCrypto e a ML-DSA-65 pelo verificador de noble-post-quantum (MIT).
+- `npm run verify` confere a Gênese 0 e o selo.
+- **Portão de legitimidade** no ledger (`AUTHORITY-GATE.md`): política por
+  conta assinada pela autoridade originária e pela própria conta; acima do
+  limite autônomo, k co-autorizações Ed25519 + ML-DSA-65 presas ao evento. O
+  ledger confere na entrada, no fechamento, no WAL e no snapshot. Contas sem
+  política seguem como antes. A rede soberana ainda não lê políticas da gênese.
+- Testes novos: `chain/vlock7sin-js/tests/authority-gate.test.js`,
+  `tests/genesis0-pq.test.cjs` e `tests/genese-0-pq-browser.test.mjs`.
+
 KONAET 1.11.1 / Gênese 0 gravada no Bitcoin
 
 - O carimbo da Gênese 0 (`docs/autoria/genesis-0.json.ots`) foi confirmado no

@@ -15,7 +15,7 @@
 no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.11.1 · .ko Studio · Gênese v9**
+**Native Chain · Console 1.12.0 · .ko Studio · Gênese v9**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -35,6 +35,17 @@ e um console que inicia quatro processos validadores no seu computador.
 [Releases](https://github.com/7dsol3/konaet-sovereign-spec/releases)
 
 ![Mapa de alto nível: regras .ko, validação, VLOCK7SIN e estado; Money DNA e ativos com identidades próprias.](assets/konaet-architecture.svg)
+
+## Edição 1.12: selo pós-quântico e portão de legitimidade
+
+- **[Selo pós-quântico da Gênese 0](GENESE-0.md#selo-pós-quântico):** a mesma
+  chave Ed25519 do fundador e uma chave ML-DSA-65 (FIPS 204) assinam juntas o
+  hash da Gênese 0, datado pelo Bitcoin. A página confere as duas assinaturas
+  no navegador.
+- **[Portão de legitimidade](AUTHORITY-GATE.md):** numa conta governada,
+  assinatura válida não basta. Acima do limite da política, a transferência
+  precisa de co-autorizações híbridas de aparelhos independentes; uma chave
+  roubada sozinha é recusada pelo ledger.
 
 ## Edição 1.10: ataques conhecidos, ativo próprio e assinatura pós-quântica
 
@@ -341,6 +352,7 @@ Contato para licenças e parcerias: [7dsol3](https://github.com/7dsol3) ou
 - [Runtime .ko e formato da política](KO-RUNTIME.md)
 - [Nomenclatura Konaet](NOMENCLATURE.md)
 - [Perfil de evento assinado](PROTOCOL.md)
+- [Portão de legitimidade: assinatura válida não é autorização](AUTHORITY-GATE.md)
 - [Testes, resultados e escopo](EVIDENCE.md)
 - [Segurança](SECURITY.md), [licença BUSL 1.1](LICENSE) e [componentes de terceiros](NOTICE)
 

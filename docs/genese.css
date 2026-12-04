@@ -9,3 +9,4 @@
 .genesis-check .blocks li[data-state=wait]{background:#2b2a17;color:#f2d98a;border-color:#5b5427}
 .record dd a{color:#b7a0ff;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:620px){.genesis-hero{padding:44px 0 14px}.genesis-quote{letter-spacing:-1.5px}.genesis-manifesto{padding-left:16px}.genesis-manifesto p{font-size:15px}}
+.pq-check .blocks li[data-state=wait]{background:#2b2a17;color:#f2d98a;border-color:#5b5427}.pq-workspace{grid-template-columns:1fr;margin-top:22px}.pq-check .record-actions{padding:0 24px 20px}.pq-check .record-actions[hidden]{display:none}
