@@ -155,7 +155,7 @@ test('conversão na taxa fixa: lote de KoBTC com origem, SND da reserva e oferta
   assert.equal(receipt.btc, KINDS.CONVERT); assert.equal(receipt.outpoint, lot.outpoint); assert.equal(receipt.sndAtomic, due.toString());
 });
 
-test('ataques: saída repetida, rede errada, duas saídas KNTC, destino desviado, abaixo do mínimo, Conta Merkle', () => {
+test('ataques: saída repetida, rede errada, duas saídas KNTC, destino desviado, abaixo do mínimo; Conta Merkle como destino', () => {
   const net = v10();
   open(net);
   const holder = vcrypto.IdentityKeypair.generate().address();
@@ -178,7 +178,10 @@ test('ataques: saída repetida, rede errada, duas saídas KNTC, destino desviado
   reject(small, 1, holder, 'CONVERSION_BELOW_MINIMUM');
   const merkleDestination = `vq${'a'.repeat(52)}`;
   const vq = confirm(net, R.transaction([{ value: 1_000_000n, script: conv.outputScript(conv.encodePayload({ networkTag: registry(net).networkTag, destination: merkleDestination })) }]));
-  reject(vq, 1, holder, 'DESTINATION_UNSUPPORTED');
+  // Conta Merkle como destino: o SND entra no saldo do endereço vq.
+  const credited = run(net, KINDS.CONVERT, convertPayload(net, vq, 1, merkleDestination));
+  assert.equal(credited.balanceOf(merkleDestination), (1_000_000n * 1_000_000_000_000n) / 100_000_000n);
+  assert.equal(credited.conversion.kobtcBalance(merkleDestination), 1_000_000n);
   const none = confirm(net, R.transaction([{ value: 1_000_000n, script: R.p2wpkh() }]));
   reject(none, 1, holder, 'CONVERSION_NOT_FOUND');
 });

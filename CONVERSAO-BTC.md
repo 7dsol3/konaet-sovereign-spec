@@ -60,12 +60,11 @@ Uma saída `OP_RETURN` com valor, num único push direto:
 | Marca | 4 | `KNTC` em ASCII |
 | Versão | 1 | `0x01` |
 | Rede | 8 | primeiros 8 bytes do `paramsHash` |
-| Tipo de destino | 1 | `0x01` = endereço `v7…` (20 bytes) |
-| Destino | 20 | bytes do endereço Konaet |
+| Tipo de destino | 1 | `0x01` = endereço `v7…` (20 bytes); `0x02` = Conta Merkle `vq…` (32 bytes) |
+| Destino | 20 ou 32 | bytes do endereço Konaet |
 
-São 34 bytes, abaixo do limite antigo de 80 bytes de dados. O tipo `0x02`
-(Conta Merkle `vq…`) está reservado e é recusado com
-`DESTINATION_UNSUPPORTED` até a Conta Merkle entrar no consenso. Uma
+São 34 ou 46 bytes, abaixo do limite antigo de 80 bytes de dados. Com destino
+`vq…` (1.15), o SND entra direto na Conta Merkle. Uma
 transação com duas saídas `KNTC`, ou com `KNTC` em push não direto, é recusada
 inteira (`CONVERSION_AMBIGUOUS`).
 
@@ -162,7 +161,6 @@ O registro guarda até 5.000 lotes por rede.
 | Duas saídas `KNTC` ou push não direto | `CONVERSION_AMBIGUOUS` |
 | Terceiro troca o destino | `CONVERSION_DESTINATION_MISMATCH` |
 | Valor abaixo do mínimo | `CONVERSION_BELOW_MINIMUM` |
-| Destino Conta Merkle | `DESTINATION_UNSUPPORTED` |
 | Queima antes da abertura / rede fechada / segunda abertura | `CONVERSION_BEFORE_OPENING` / `NETWORK_NOT_OPEN` / `ALREADY_OPEN` |
 | Prova `.ots` de outro arquivo | `OPENING_PROOF_INVALID` |
 | Pagamento antes da janela fechar / duas vezes | `CLAIM_TOO_EARLY` / `CLAIM_REPLAY` |
@@ -189,7 +187,5 @@ estado v10 pela sincronização, e um nó reiniciado refaz o mesmo estado pelo W
   não desfazem a conversão; por isso N deve ser conservador.
 - Redes de teste do Bitcoin (testnet4, signet) não estão no perfil; o `regtest`
   existe só para os testes.
-- A Conta Merkle e o portão de legitimidade continuam fora do consenso; o
-  destino da conversão é um endereço `v7…`.
 - Os validadores ainda assinam os certificados só com Ed25519 (ver
   [ASSINATURA-HIBRIDA.md](ASSINATURA-HIBRIDA.md)).

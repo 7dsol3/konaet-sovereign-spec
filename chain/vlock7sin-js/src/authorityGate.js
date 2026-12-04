@@ -247,7 +247,7 @@ function computePolicySetHash(policies) {
 function createCoAuthorization(eventLike, policyLike, coSignerIdentity) {
   const policy = verifyAuthorityPolicy(policyLike);
   const event = normalizeAct(eventLike);
-  event.assertValid();
+  event.assertValid({ expectedNetworkId: Number(event.networkId) });
   if (!coSignerIdentity || typeof coSignerIdentity.signBound !== 'function') {
     fail('CO_SIGNER_KEY_REQUIRED', 'createCoAuthorization needs the co-signer HybridIdentity');
   }

@@ -19,7 +19,7 @@ const { validateKoPolicy, executeKoPolicy } = require('./koPolicy');
 const { KoGlobalState, CONVERSION_STATE_FORMAT } = require('./koState');
 const { ContractEvent } = require('./contractEvent');
 const { PROFILE: KO_PROGRAM_PROFILE, PROTOCOL: KO_PROGRAM_PROTOCOL, AUTHORIZED_PROFILE, AUTHORIZED_PROTOCOL, CONVERSION_PROTOCOL } = require('./koConsensusProfile');
-const { BtcEvent } = require('./btcEvent');
+const { BtcEvent, KINDS: EXTENSION_KINDS } = require('./btcEvent');
 const { CausalGraph: KoCausalGraph } = require('./koCausalGraph');
 
 const DOMAIN_PREPARATION = Buffer.from('VLOCK7SIN/LEDGER-PREPARATION/v1\0', 'ascii');
@@ -320,11 +320,21 @@ class VlockLedger {
       const fingerprint = this.#hybridAuthorizations.get(id)?.authorization?.signerFingerprint;
       if (fingerprint) fingerprints.set(id, fingerprint);
     }
-    return { fingerprints };
+    const coAuthorizations = new Map(ids.filter((id) => this.#coAuthorizations.has(id)).map((id) => [id, this.#coAuthorizations.get(id)]));
+    return { fingerprints, coAuthorizations };
   }
 
-  #assertIndividuallyFeasible(act, fingerprint = this.#hybridAuthorizations.get(eventId(act))?.authorization?.signerFingerprint) {
-    const context = { fingerprints: new Map(fingerprint ? [[eventId(act), fingerprint]] : []) };
+  // v10: a política da conta vem do estado (registrada por ato); nas outras redes, das opções do ledger.
+  #policyFor(address) {
+    return (this.#state instanceof KoGlobalState ? this.#state.accountRules?.policy(address) : null) ?? this.#authorityPolicies.get(address) ?? null;
+  }
+
+  #assertIndividuallyFeasible(act, fingerprint = this.#hybridAuthorizations.get(eventId(act))?.authorization?.signerFingerprint,
+    coAuthorizations = this.#coAuthorizations.get(eventId(act))) {
+    const id = eventId(act);
+    let coList = [];
+    try { coList = coAuthorizations ? JSON.parse(JSON.stringify(coAuthorizations)) : []; } catch { coList = []; }
+    const context = { fingerprints: new Map(fingerprint ? [[id, fingerprint]] : []), coAuthorizations: new Map(coList.length ? [[id, coList]] : []) };
     if (this.#state instanceof KoGlobalState && this.#state.identityBindings) {
       try { this.#state.assertIdentityBinding(act.senderAddress, fingerprint); } catch (error) {
         throw new LedgerError(error.code ?? 'HYBRID_IDENTITY_MISMATCH', error.message);
@@ -384,10 +394,18 @@ class VlockLedger {
       throw new LedgerError('INVALID_CO_AUTHORIZATION', `at most ${authorityGate.MAX_CO_SIGNERS} co-authorizations per act`);
     }
     if (act instanceof BtcEvent) {
-      if (supplied.length) throw new LedgerError('UNEXPECTED_CO_AUTHORIZATION', 'Bitcoin conversion events do not move the sender value');
+      // A troca de política leva as co-autorizações da política atual; a transição do estado as confere.
+      if (act.kind === EXTENSION_KINDS.POLICY_REPLACE) {
+        let list;
+        try { list = JSON.parse(JSON.stringify(supplied)); } catch (error) {
+          throw new LedgerError('INVALID_CO_AUTHORIZATION', 'co-authorizations must be JSON-safe', { cause: error.message });
+        }
+        return list.length ? Object.freeze(list.map((item) => Object.freeze(item))) : null;
+      }
+      if (supplied.length) throw new LedgerError('UNEXPECTED_CO_AUTHORIZATION', 'this extension event does not take co-authorizations');
       return null;
     }
-    const policy = this.#authorityPolicies.get(act.senderAddress);
+    const policy = this.#policyFor(act.senderAddress);
     if (!policy) {
       if (supplied.length) {
         throw new LedgerError('UNEXPECTED_CO_AUTHORIZATION', 'co-authorizations were supplied for an account without an authority policy');
@@ -417,14 +435,14 @@ class VlockLedger {
   // Public read-only view of the gate for wallets/UIs: same decision the ledger enforces.
   evaluateAuthority(actLike, coAuthorizations = []) {
     const act = eventCore.normalizeAct(actLike);
-    const policy = this.#authorityPolicies.get(act.senderAddress);
+    const policy = this.#policyFor(act.senderAddress);
     if (!policy) return null;
     return authorityGate.evaluateTransferLegitimacy(act, {
       policy, coAuthorizations, state: this.#state, networkId: String(Number(this.networkId)),
     });
   }
 
-  authorityPolicyFor(address) { return this.#authorityPolicies.get(address) ?? null; }
+  authorityPolicyFor(address) { return this.#policyFor(address); }
 
   submitAct(actLike, evidence = undefined) {
     let act;
@@ -447,7 +465,7 @@ class VlockLedger {
     if (act.nonce !== this.#state.getNonce(act.senderAddress) + 1n) {
       throw new LedgerError('NONCE_REPLAY', 'act nonce is not exactly the next sender nonce');
     }
-    this.#assertIndividuallyFeasible(act, hybridEvidence?.authorization?.signerFingerprint);
+    this.#assertIndividuallyFeasible(act, hybridEvidence?.authorization?.signerFingerprint, Array.isArray(coAuthorizations) ? coAuthorizations : undefined);
     this.#assertNativeTransfer(act);
     const authorityEvidence = this.#assertAuthority(act, coAuthorizations);
     const nonceKey = `${act.senderAddress}\u0000${act.nonce}`;
@@ -506,7 +524,8 @@ class VlockLedger {
       const id = eventId(act);
       const hybridEvidence = this.#normalizeHybridAuthorization(act, proofById.get(id));
       proofById.delete(id);
-      this.#assertIndividuallyFeasible(act, hybridEvidence?.authorization?.signerFingerprint);
+      const suppliedCo = coById.get(id)?.coAuthorizations;
+      this.#assertIndividuallyFeasible(act, hybridEvidence?.authorization?.signerFingerprint, Array.isArray(suppliedCo) ? suppliedCo : undefined);
       this.#assertNativeTransfer(act);
       const authorityEvidence = this.#assertAuthority(act, coById.get(id)?.coAuthorizations);
       coById.delete(id);

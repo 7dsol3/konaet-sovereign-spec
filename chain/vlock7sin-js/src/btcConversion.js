@@ -174,8 +174,10 @@ function decodeConversionOutput(tx, networkTag) {
   if (data.length < 14 || data[4] !== PAYLOAD_VERSION) fail('CONVERSION_INVALID', 'unknown KNTC payload version');
   if (data.subarray(5, 13).toString('hex') !== networkTag) fail('CONVERSION_WRONG_NETWORK', 'KNTC output belongs to another network');
   const type = data[13];
-  if (type === DESTINATION_MERKLE) fail('DESTINATION_UNSUPPORTED', 'Conta Merkle destinations are not in consensus yet');
-  if (type !== DESTINATION_V7 || data.length !== 34) fail('DESTINATION_INVALID', 'destination must be a 20-byte v7 address');
+  if (type === DESTINATION_MERKLE && data.length === 46) {
+    return Object.freeze({ vout: output.index, sats: output.value, destination: `vq${base32NoPadding(data.subarray(14, 46))}` });
+  }
+  if (type !== DESTINATION_V7 || data.length !== 34) fail('DESTINATION_INVALID', 'destination must be a 20-byte v7 or 32-byte vq address');
   return Object.freeze({ vout: output.index, sats: output.value, destination: `v7${base32NoPadding(data.subarray(14, 34))}` });
 }
 

@@ -1,3 +1,22 @@
+KONAET 1.15.0 / Portão de legitimidade e Conta Merkle no consenso da v10
+
+- **Regras de conta no estado** (`REGRAS-DE-CONTA.md`,
+  `chain/vlock7sin-js/src/accountRules.js`): políticas do portão registradas
+  pela própria conta (`KONAET_POLICY_SET_V1`), troca e revogação só com as
+  co-autorizações da política atual (`KONAET_POLICY_REPLACE_V1`) e recuperação
+  pela autoridade originária com os co-signatários
+  (`KONAET_ACCOUNT_RECOVER_V1`), que leva o saldo e aumenta o nonce da conta.
+- **Conta Merkle no estado:** depósito (`KONAET_MERKLE_DEPOSIT_V1`) e gasto único
+  por endereço (`KONAET_MERKLE_SPEND_V1`), com as saídas presas à assinatura da
+  folha. A conversão BTC aceita destino `vq…`.
+- O ledger da v10 lê a política do estado; o nó transporta as co-autorizações na
+  mensagem da transação, na proposta, no registro do fechamento e na
+  sincronização. A raiz das regras entra no estado e na prova de conta v3.
+- Testes novos: `chain/vlock7sin-js/tests/account-rules-v10.test.js`; a rede de
+  quatro validadores passa a registrar política e fechar transferência
+  co-autorizada.
+- Ainda fora: assinatura híbrida dos validadores.
+
 KONAET 1.14.0 / Assinatura híbrida obrigatória na v10
 
 - **Gênese v10 exige o perfil híbrido** (`ASSINATURA-HIBRIDA.md`): toda

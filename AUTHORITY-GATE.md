@@ -77,9 +77,10 @@ Contas sem política se comportam exatamente como antes.
   validador não tem como saber se o aparelho que assinou estava limpo. A
   co-autorização num segundo aparelho cobre o caso da chave roubada sem
   depender disso.
-- **Rede soberana:** o `SovereignNode` ainda não lê políticas da gênese nem
-  transporta co-autorizações em `receiveActs`. Na rede em operação, nenhuma
-  conta é governada até isso ser ligado.
+- **Rede soberana:** na v10 (1.15), a política é registrada por ato e guardada
+  no estado, a troca e a revogação exigem os co-signatários, há recuperação, e
+  o nó transporta as co-autorizações. Ver [REGRAS-DE-CONTA.md](REGRAS-DE-CONTA.md).
+  Na v9, nenhuma conta é governada.
 - **Contratos `.ko`:** chamadas de contrato vindas de conta governada são
   recusadas nesta versão.
 
