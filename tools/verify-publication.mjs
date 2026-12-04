@@ -6,7 +6,10 @@ import { verifyTransferVector } from '../lib/event.mjs';
 import { verifyPublicationMetadata } from './publication-checks.mjs';
 import { verifyRemoteResults } from './remote/verify-report.mjs';
 import { createRequire } from 'node:module';
-const { verifyPolyglotReport } = createRequire(import.meta.url)('../polyglot/verify-report.cjs');
+const requireCjs = createRequire(import.meta.url);
+const { verifyPolyglotReport } = requireCjs('../polyglot/verify-report.cjs');
+const { verifyGenesis0 } = requireCjs('../chain/network/sovereign/Genesis0.js');
+const { verifyGenesis0Pq } = requireCjs('../chain/network/sovereign/Genesis0Pq.js');
 
 try {
   const files = inventory();
@@ -34,7 +37,16 @@ try {
     '8cdf7e01767e3b9e4df92323e4fd7ca1d350ef91', '41210381147-1');
   const polyglot = ['c', 'cpp', 'csharp', 'python', 'rust', 'perl', 'go', 'shell', 'node'].map(name =>
     verifyPolyglotReport(JSON.parse(fs.readFileSync(path.join(ROOT, 'evidence/polyglot-2026-10-31', name + '.json'), 'utf8'))));
+  // Gênese 0 e, quando publicado, o selo pós-quântico (Ed25519 + ML-DSA-65) sobre ela.
+  const genesis0 = verifyGenesis0(JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/autoria/genesis-0.json'), 'utf8')));
+  const sealPath = path.join(ROOT, 'docs/autoria/genesis-0-pq.json');
+  const seal = fs.existsSync(sealPath) ? verifyGenesis0Pq(JSON.parse(fs.readFileSync(sealPath, 'utf8')), genesis0) : null;
   console.log(JSON.stringify({ edition: manifest.edition, filesVerified: files.length,
+    genesis0: { sha3_512: genesis0.hash, founderSignatureVerified: true },
+    genesis0PostQuantumSeal: seal
+      ? { published: true, ed25519AndMlDsa65Verified: true, sha3_512: seal.hash, fingerprint: seal.post_quantum_identity.fingerprint,
+        bitcoinNotBefore: seal.bitcoin_not_before.height }
+      : { published: false },
     syntheticTransferVector: { signatureVerified: result.cryptographicallyValid, inclusionAndFinalityChecked: false },
     remoteSmokeValidation: remote,
     remoteConsensusValidation: hour,

@@ -12,6 +12,7 @@ const eventCore = require('./event');
 const stateCore = require('./state');
 const pccCore = require('./pcc');
 const { verifyHybridTransferAuthorization } = require('./hybridTransferAuthorization');
+const authorityGate = require('./authorityGate');
 const { LIMITS, NETWORK_ID, VERSION_STRING } = require('./constants');
 const { decodeRecord } = require('./persistence');
 const { validateKoPolicy, executeKoPolicy } = require('./koPolicy');
@@ -49,6 +50,16 @@ function eventBytes(event) {
 function eventId(event) {
   if (!event || typeof event.id !== 'function') throw new LedgerError('INVALID_ACT', 'ledger act must expose id()');
   return normalizeId(event.id(), 'event id');
+}
+
+// Separates the optional co-authorization list from the hybrid authorization fields so
+// existing callers ({ authorization, publicIdentity }) behave exactly as before.
+function splitEvidence(evidence) {
+  if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence) || !Object.hasOwn(evidence, 'coAuthorizations')) {
+    return { hybridPart: evidence, coAuthorizations: undefined };
+  }
+  const { coAuthorizations, ...rest } = evidence;
+  return { hybridPart: Object.keys(rest).length ? rest : undefined, coAuthorizations };
 }
 
 function assertExactKeys(value, expected, label) {
@@ -149,6 +160,10 @@ class VlockLedger {
 
   #nativePolicy;
 
+  #authorityPolicies;
+
+  #coAuthorizations;
+
   constructor(options = {}) {
     this.#nativePolicy = options.nativePolicy == null ? null : validateKoPolicy(options.nativePolicy);
     this.#state = stateCore.cloneState(options.state);
@@ -156,6 +171,20 @@ class VlockLedger {
     if (Number(networkId) !== Number(this.#state.networkId)) {
       throw new LedgerError('WRONG_NETWORK', 'ledger network and state network differ');
     }
+    const authorityPolicies = options.authorityPolicies ?? [];
+    if (!Array.isArray(authorityPolicies)) throw new LedgerError('INVALID_AUTHORITY_POLICY', 'authorityPolicies must be an array');
+    this.#authorityPolicies = new Map();
+    for (const raw of authorityPolicies) {
+      let policy;
+      try { policy = authorityGate.verifyAuthorityPolicy(raw, { networkId: String(Number(networkId)) }); } catch (error) {
+        throw new LedgerError('INVALID_AUTHORITY_POLICY', 'authority policy failed verification', { cause: error.message, reason: error.code });
+      }
+      if (this.#authorityPolicies.has(policy.statement.account)) {
+        throw new LedgerError('DUPLICATE_AUTHORITY_POLICY', 'an account can have only one authority policy');
+      }
+      this.#authorityPolicies.set(policy.statement.account, policy);
+    }
+    this.#coAuthorizations = new Map();
     const protocolVersion = String(options.protocolVersion ?? VERSION_STRING);
     if ((['0.5.0-sovereign-ko.1', KO_PROGRAM_PROTOCOL, AUTHORIZED_PROTOCOL].includes(protocolVersion)) !== Boolean(this.#nativePolicy)) {
       throw new LedgerError('KO_POLICY_REQUIRED', 'This protocol requires its genesis-bound .ko policy.');
@@ -171,6 +200,10 @@ class VlockLedger {
       requireWal: { value: options.requireWal === true, enumerable: true },
       requireHybridTransferAuthorization: { value: options.requireHybridTransferAuthorization === true, enumerable: true },
       nativePolicyHash: { value: this.#nativePolicy?.programSha256 ?? null, enumerable: true },
+      authorityPoliciesHash: {
+        value: this.#authorityPolicies.size ? authorityGate.computePolicySetHash([...this.#authorityPolicies.values()]) : null,
+        enumerable: true,
+      },
     });
     const Graph = this.#state instanceof KoGlobalState ? KoCausalGraph : CausalGraph;
     if (options.graph !== undefined
@@ -316,6 +349,53 @@ class VlockLedger {
     if (evidence) this.#hybridAuthorizations.set(id, evidence);
   }
 
+  // Legitimacy gate: a governed account's valid signature is not enough. Returns the
+  // canonical co-authorization list to keep with the act (or null), or throws.
+  #assertAuthority(act, coAuthorizations = undefined) {
+    const supplied = coAuthorizations ?? [];
+    if (!Array.isArray(supplied)) throw new LedgerError('INVALID_CO_AUTHORIZATION', 'coAuthorizations must be an array');
+    if (supplied.length > authorityGate.MAX_CO_SIGNERS) {
+      throw new LedgerError('INVALID_CO_AUTHORIZATION', `at most ${authorityGate.MAX_CO_SIGNERS} co-authorizations per act`);
+    }
+    const policy = this.#authorityPolicies.get(act.senderAddress);
+    if (!policy) {
+      if (supplied.length) {
+        throw new LedgerError('UNEXPECTED_CO_AUTHORIZATION', 'co-authorizations were supplied for an account without an authority policy');
+      }
+      return null;
+    }
+    if (act instanceof ContractEvent) {
+      throw new LedgerError('AUTHORITY_CONTRACT_UNSUPPORTED', 'governed accounts cannot submit contract calls in this version');
+    }
+    let list;
+    try { list = JSON.parse(JSON.stringify(supplied)); } catch (error) {
+      throw new LedgerError('INVALID_CO_AUTHORIZATION', 'co-authorizations must be JSON-safe', { cause: error.message });
+    }
+    const report = authorityGate.evaluateTransferLegitimacy(act, {
+      policy, coAuthorizations: list, state: this.#state, networkId: String(Number(this.networkId)),
+    });
+    if (report.decision !== 'ACEITO') throw new LedgerError('AUTHORITY_REJECTED', report.summary, { report });
+    return list.length ? Object.freeze(list.map((item) => Object.freeze(item))) : null;
+  }
+
+  #coAuthorizationRows(ids) {
+    return Object.freeze(ids
+      .filter((id) => this.#coAuthorizations.has(id))
+      .map((id) => Object.freeze({ eventId: id, coAuthorizations: this.#coAuthorizations.get(id) })));
+  }
+
+  // Public read-only view of the gate for wallets/UIs: same decision the ledger enforces.
+  evaluateAuthority(actLike, coAuthorizations = []) {
+    const act = eventCore.normalizeAct(actLike);
+    const policy = this.#authorityPolicies.get(act.senderAddress);
+    if (!policy) return null;
+    return authorityGate.evaluateTransferLegitimacy(act, {
+      policy, coAuthorizations, state: this.#state, networkId: String(Number(this.networkId)),
+    });
+  }
+
+  authorityPolicyFor(address) { return this.#authorityPolicies.get(address) ?? null; }
+
   submitAct(actLike, evidence = undefined) {
     let act;
     try {
@@ -325,7 +405,8 @@ class VlockLedger {
       throw new LedgerError('INVALID_ACT', 'act failed canonical/signature validation', { cause: error.message });
     }
     const id = eventId(act);
-    const hybridEvidence = this.#normalizeHybridAuthorization(act, evidence);
+    const { hybridPart, coAuthorizations } = splitEvidence(evidence);
+    const hybridEvidence = this.#normalizeHybridAuthorization(act, hybridPart);
     if (this.#graph.has(id)) throw new LedgerError('DUPLICATE_ACT', `act ${id} is already known`);
     if (!act.previousRoot.equals(this.#state.root())) {
       throw new LedgerError('STALE_ROOT', 'act does not commit to the current ledger root');
@@ -338,6 +419,7 @@ class VlockLedger {
     }
     this.#assertIndividuallyFeasible(act);
     this.#assertNativeTransfer(act);
+    const authorityEvidence = this.#assertAuthority(act, coAuthorizations);
     const nonceKey = `${act.senderAddress}\u0000${act.nonce}`;
     const existing = this.#pendingNonces.get(nonceKey);
     if (existing) {
@@ -351,6 +433,7 @@ class VlockLedger {
     }
     this.#pendingNonces.set(nonceKey, id);
     this.#setHybridAuthorization(id, hybridEvidence);
+    if (authorityEvidence) this.#coAuthorizations.set(id, authorityEvidence);
     return id;
   }
 
@@ -368,6 +451,18 @@ class VlockLedger {
       }
       proofById.set(row.eventId, row);
     }
+    const coRows = options.coAuthorizations ?? [];
+    if (!Array.isArray(coRows)) throw new LedgerError('INVALID_CO_AUTHORIZATION', 'coAuthorizations must be an array');
+    const coById = new Map();
+    for (const row of coRows) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)
+        || Object.keys(row).sort().join(',') !== 'coAuthorizations,eventId'
+        || typeof row.eventId !== 'string' || !/^[0-9a-f]{64}$/.test(row.eventId)
+        || coById.has(row.eventId)) {
+        throw new LedgerError('INVALID_CO_AUTHORIZATION', 'co-authorization rows must have unique canonical event ids');
+      }
+      coById.set(row.eventId, row);
+    }
     // Validate all fields before graph insertion. Graph.addBatch itself is atomic.
     const normalized = acts.map((actLike) => {
       const act = eventCore.normalizeAct(actLike);
@@ -383,7 +478,9 @@ class VlockLedger {
       const id = eventId(act);
       const hybridEvidence = this.#normalizeHybridAuthorization(act, proofById.get(id));
       proofById.delete(id);
-      return { act, id, hybridEvidence };
+      const authorityEvidence = this.#assertAuthority(act, coById.get(id)?.coAuthorizations);
+      coById.delete(id);
+      return { act, id, hybridEvidence, authorityEvidence };
     });
     const nonceKeys = new Set();
     for (const { act } of normalized) {
@@ -392,13 +489,15 @@ class VlockLedger {
       nonceKeys.add(key);
     }
     if (proofById.size) throw new LedgerError('INVALID_HYBRID_AUTHORIZATION', 'hybrid authorization references an event outside this batch');
+    if (coById.size) throw new LedgerError('INVALID_CO_AUTHORIZATION', 'co-authorization references an event outside this batch');
     let ids;
     try { ids = this.#graph.addBatch(normalized.map(({ act }) => act)); } catch (error) {
       throw new LedgerError(error.code ?? 'CAUSAL_GRAPH_REJECTED', error.message, error.details);
     }
-    normalized.forEach(({ act, hybridEvidence }, index) => {
+    normalized.forEach(({ act, hybridEvidence, authorityEvidence }, index) => {
       this.#pendingNonces.set(`${act.senderAddress}\u0000${act.nonce}`, ids[index]);
       this.#setHybridAuthorization(ids[index], hybridEvidence);
+      if (authorityEvidence) this.#coAuthorizations.set(ids[index], authorityEvidence);
     });
     return ids;
   }
@@ -540,6 +639,9 @@ class VlockLedger {
             publicIdentity: this.#hybridAuthorizations.get(id).publicIdentity,
           }))),
       } : {}),
+      ...(canonicalIds.some((id) => this.#coAuthorizations.has(id)) ? {
+        authorityCoAuthorizations: this.#coAuthorizationRows(canonicalIds),
+      } : {}),
     };
     const preparationId = hashHex(DOMAIN_PREPARATION, proposalBase);
     const proposal = Object.freeze({ ...proposalBase, preparationId, actIds: Object.freeze(canonicalIds) });
@@ -591,6 +693,13 @@ class VlockLedger {
       || !canonicalBytes(expectedHybridAuthorizations).equals(canonicalBytes(proposal.hybridTransferAuthorizations ?? []))) {
       throw new LedgerError('HYBRID_AUTHORIZATION_MISMATCH', 'prepared transfer authorization set changed or is incomplete');
     }
+    // The legitimacy gate runs again at closure against the pre-closure state, so a
+    // proposal can never carry a governed transfer that lacks its independent authorization.
+    for (const event of events) this.#assertAuthority(event, this.#coAuthorizations.get(eventId(event)) ?? []);
+    const expectedCoAuthorizations = this.#coAuthorizationRows(proposal.actIds);
+    if (!canonicalBytes(expectedCoAuthorizations).equals(canonicalBytes(proposal.authorityCoAuthorizations ?? []))) {
+      throw new LedgerError('CO_AUTHORIZATION_MISMATCH', 'prepared co-authorization set changed or is incomplete');
+    }
     const certificate = options.certificate ?? null;
     if (this.requireCertificate && !certificate) throw new LedgerError('CERTIFICATE_REQUIRED', 'permissioned k-of-n certificate is required');
     const round = options.round ?? 0;
@@ -638,6 +747,7 @@ class VlockLedger {
       ...(expectedHybridAuthorizations.length ? {
         hybridTransferAuthorizations: Object.freeze(expectedHybridAuthorizations),
       } : {}),
+      ...(expectedCoAuthorizations.length ? { authorityCoAuthorizations: expectedCoAuthorizations } : {}),
       closureScope: certificate?.scope === 'hybrid-permissioned-k-of-n'
         ? 'hybrid-permissioned-k-of-n'
         : (certificate ? 'permissioned-k-of-n' : 'local-only'),
@@ -709,7 +819,10 @@ class VlockLedger {
         throw new LedgerError('WRONG_NETWORK', `WAL frame ${frame.index} belongs to another network/version`);
       }
       const events = record.events.map((bytes) => eventCore.decodeEvent(bytes));
-      const ids = this.submitActs(events, { hybridAuthorizations: record.hybridTransferAuthorizations ?? [] });
+      const ids = this.submitActs(events, {
+        hybridAuthorizations: record.hybridTransferAuthorizations ?? [],
+        coAuthorizations: record.authorityCoAuthorizations ?? [],
+      });
       if (ids.length !== record.actIds.length || ids.some((id, index) => id !== record.actIds[index])) {
         throw new LedgerError('WAL_ACT_MISMATCH', `WAL frame ${frame.index} act ids are invalid`);
       }
@@ -721,6 +834,10 @@ class VlockLedger {
       if (!canonicalBytes(proposal.hybridTransferAuthorizations ?? [])
         .equals(canonicalBytes(record.hybridTransferAuthorizations ?? []))) {
         throw new LedgerError('WAL_COMMITMENT_MISMATCH', `WAL frame ${frame.index} has invalid hybrid transfer authorizations`);
+      }
+      if (!canonicalBytes(proposal.authorityCoAuthorizations ?? [])
+        .equals(canonicalBytes(record.authorityCoAuthorizations ?? []))) {
+        throw new LedgerError('WAL_COMMITMENT_MISMATCH', `WAL frame ${frame.index} has invalid co-authorizations`);
       }
       this._commitPrepared(proposal, {
         certificate: record.certificate,
@@ -738,6 +855,7 @@ class VlockLedger {
       protocolVersion: this.protocolVersion,
       state: this.#state.snapshot(),
       ...(this.#nativePolicy ? { nativePolicyHash: this.nativePolicyHash } : {}),
+      ...(this.authorityPoliciesHash ? { authorityPoliciesHash: this.authorityPoliciesHash } : {}),
       graph: Object.freeze({
         version: this.#hybridAuthorizations.size ? 2 : 1,
         closed: Object.freeze([...this.#graph.closed].sort(compareUtf8)),
@@ -757,6 +875,9 @@ class VlockLedger {
               publicIdentity: evidence.publicIdentity,
             }))),
         } : {}),
+        ...(this.#coAuthorizations.size ? {
+          authorityCoAuthorizations: this.#coAuthorizationRows([...this.#coAuthorizations.keys()].sort(compareUtf8)),
+        } : {}),
       }),
       root: this.root,
     });
@@ -764,15 +885,18 @@ class VlockLedger {
 
   static fromSnapshot(snapshot, options = {}) {
     assertExactKeys(snapshot, ['format', 'networkId', 'protocolVersion', 'state', 'graph', 'root',
-      ...(['0.5.0-sovereign-ko.1', KO_PROGRAM_PROTOCOL, AUTHORIZED_PROTOCOL].includes(snapshot?.protocolVersion) ? ['nativePolicyHash'] : [])], 'ledger snapshot');
+      ...(['0.5.0-sovereign-ko.1', KO_PROGRAM_PROTOCOL, AUTHORIZED_PROTOCOL].includes(snapshot?.protocolVersion) ? ['nativePolicyHash'] : []),
+      ...(snapshot && typeof snapshot === 'object' && Object.hasOwn(snapshot, 'authorityPoliciesHash') ? ['authorityPoliciesHash'] : [])], 'ledger snapshot');
     if (snapshot.format !== 'vlock7sin-ledger-js-v1') throw new LedgerError('INVALID_LEDGER_SNAPSHOT', 'unsupported ledger snapshot');
     if (typeof snapshot.networkId !== 'string' || typeof snapshot.protocolVersion !== 'string'
       || !/^[0-9a-f]{64}$/.test(String(snapshot.root))) {
       throw new LedgerError('INVALID_LEDGER_SNAPSHOT', 'ledger snapshot identity/root fields are invalid');
     }
-    const graphKeys = snapshot.graph?.version === 2
+    const graphKeys = [...(snapshot.graph?.version === 2
       ? ['version', 'closed', 'quarantined', 'acts', 'hybridTransferAuthorizations']
-      : ['version', 'closed', 'quarantined', 'acts'];
+      : ['version', 'closed', 'quarantined', 'acts']),
+    ...(snapshot.graph && typeof snapshot.graph === 'object' && Object.hasOwn(snapshot.graph, 'authorityCoAuthorizations')
+      ? ['authorityCoAuthorizations'] : [])];
     assertExactKeys(snapshot.graph, graphKeys, 'ledger graph snapshot');
     if (![1, 2].includes(snapshot.graph.version) || !Array.isArray(snapshot.graph.acts)
       || !Array.isArray(snapshot.graph.closed) || !Array.isArray(snapshot.graph.quarantined)) {
@@ -817,6 +941,28 @@ class VlockLedger {
     if (ledger.requireHybridTransferAuthorization && acts.length !== snapshotAuthorizations.length) {
       throw new LedgerError('HYBRID_AUTHORIZATION_REQUIRED', 'hybrid-required snapshot is missing transfer authorization evidence');
     }
+    if ((ledger.authorityPoliciesHash ?? null) !== (snapshot.authorityPoliciesHash ?? null)) {
+      throw new LedgerError('AUTHORITY_POLICY_MISMATCH', 'Snapshot and runtime authority policy commitments differ.');
+    }
+    const snapshotCoAuthorizations = snapshot.graph.authorityCoAuthorizations ?? [];
+    if (!Array.isArray(snapshotCoAuthorizations)) throw new LedgerError('INVALID_LEDGER_SNAPSHOT', 'co-authorizations must be an array');
+    let previousCoAuthorizationId = null;
+    for (const row of snapshotCoAuthorizations) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)
+        || Object.keys(row).sort().join(',') !== 'coAuthorizations,eventId'
+        || typeof row.eventId !== 'string' || !/^[0-9a-f]{64}$/.test(row.eventId)
+        || (previousCoAuthorizationId !== null && compareUtf8(previousCoAuthorizationId, row.eventId) >= 0)
+        || !graph.has(row.eventId) || !Array.isArray(row.coAuthorizations) || !row.coAuthorizations.length) {
+        throw new LedgerError('INVALID_LEDGER_SNAPSHOT', 'co-authorization rows must be canonical and reference known events');
+      }
+      previousCoAuthorizationId = row.eventId;
+      const event = eventCore.normalizeAct(graph.get(row.eventId));
+      const policy = ledger.#authorityPolicies.get(event.senderAddress);
+      if (!policy || !authorityGate.verifyCoAuthorizations(row.eventId, policy, row.coAuthorizations).ok) {
+        throw new LedgerError('INVALID_LEDGER_SNAPSHOT', `co-authorizations for ${row.eventId} do not verify`);
+      }
+      ledger.#coAuthorizations.set(row.eventId, Object.freeze(row.coAuthorizations.map((item) => Object.freeze(JSON.parse(JSON.stringify(item))))));
+    }
     let previousQuarantined = null;
     for (const item of snapshot.graph.quarantined) {
       assertExactKeys(item, ['id', 'reason', 'closedSequence', 'previousRoot'], 'quarantined act');
@@ -844,6 +990,7 @@ class VlockLedger {
       }
       ledger.#assertNativeTransfer(act);
       ledger.#assertIndividuallyFeasible(act);
+      ledger.#assertAuthority(act, ledger.#coAuthorizations.get(id) ?? []);
       const nonceKey = `${act.senderAddress}\u0000${act.nonce}`;
       if (ledger.#pendingNonces.has(nonceKey)) throw new LedgerError('INVALID_LEDGER_SNAPSHOT', 'pending acts reuse a sender nonce');
       ledger.#pendingNonces.set(nonceKey, id);

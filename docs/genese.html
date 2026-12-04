@@ -43,6 +43,13 @@
         <details><summary>Dados conferidos</summary><pre id="g-detail">{}</pre></details>
       </div>
     </section>
+    <section class="workspace pq-workspace" aria-label="Selo pós-quântico">
+      <div class="panel receipt-panel pq-check"><div class="panel-head"><div><p class="eyebrow">03 / SELO PÓS-QUÂNTICO</p><h2 id="pq-title">Procurando o selo…</h2></div><span class="badge ready">Ed25519 + ML-DSA-65</span></div>
+        <p id="pq-message" role="status" aria-live="polite">A mesma chave do fundador e uma chave ML-DSA-65 (FIPS 204) assinam juntas o hash da Gênese 0. A Gênese 0 não muda.</p>
+        <ul id="pq-steps" class="blocks"></ul>
+        <div class="record-actions" id="pq-actions" hidden><a class="primary" href="autoria/genesis-0-pq.json" download>Baixar selo .json <span aria-hidden="true">↓</span></a><a class="secondary" href="autoria/genesis-0-pq.json.ots" download>Comprovante .ots <span aria-hidden="true">↓</span></a></div>
+      </div>
+    </section>
     <aside class="session-note"><strong>O que esta prova mostra.</strong><p>O registro cita o hash do bloco 978470 do Bitcoin, que ninguém conhecia antes de o bloco ser minerado: a Gênese 0 não foi escrita antes dele. O mesmo arquivo foi carimbado pelo OpenTimestamps e entrou no bloco 978481: já existia nessa data. A origem fica presa entre dois blocos do Bitcoin, das 10:01 às 11:05 de 2 de dezembro de 2026, em Brasília. A assinatura mostra que a chave do fundador, a mesma da Autoria Konaet, assinou este texto; o SHA3-512 mostra que nenhuma letra mudou. Toda gênese da rede KONAET na versão 9 é obrigada a carregar exatamente este registro. A assinatura prova o controle da chave, não a identidade civil: essa parte fica com o registro de marca e os contratos.</p><a href="https://github.com/7dsol3/konaet-sovereign-spec/blob/main/GENESE-0.md">Como conferir sem esta página ↗</a></aside>
-  </main><footer><a class="brand" href="https://github.com/7dsol3">KONAET<span>Sovereignty Beyond Value.</span></a><span>Gênese 0 · 1.11.1</span></footer><script type="module" src="genese.mjs"></script>
+  </main><footer><a class="brand" href="https://github.com/7dsol3">KONAET<span>Sovereignty Beyond Value.</span></a><span>Gênese 0 · 1.12.0</span></footer><script type="module" src="genese.mjs"></script>
 </body></html>
