@@ -392,13 +392,17 @@ function createTransfer(fields, privateKey) {
 
 function decodeEvent(bytes) {
   const { ContractEvent, PREFIX } = require('./contractEvent'); // eslint-disable-line global-require
+  const { BtcEvent, PREFIX: BTC_PREFIX } = require('./btcEvent'); // eslint-disable-line global-require
   const data = asBuffer(bytes, 'event record', { maxLength: LIMITS.RECORD_BYTES });
+  if (data.subarray(0, BTC_PREFIX.length).equals(BTC_PREFIX)) return BtcEvent.decode(data);
   return data.subarray(0, PREFIX.length).equals(PREFIX) ? ContractEvent.decode(data) : TransferEvent.decode(data);
 }
 
 function normalizeAct(value) {
   const { ContractEvent } = require('./contractEvent'); // eslint-disable-line global-require
+  const { BtcEvent } = require('./btcEvent'); // eslint-disable-line global-require
   if (value instanceof ContractEvent && Object.getPrototypeOf(value) === ContractEvent.prototype) return value;
+  if (value instanceof BtcEvent && Object.getPrototypeOf(value) === BtcEvent.prototype) return value;
   if (value instanceof TransferEvent) return value;
   if (Buffer.isBuffer(value) || value instanceof Uint8Array || value instanceof ArrayBuffer) {
     return decodeEvent(value);

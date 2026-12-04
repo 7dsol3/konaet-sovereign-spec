@@ -1,3 +1,28 @@
+KONAET 1.13.0 / Conversão BTC → KoBTC → SND e gênese v10
+
+- **Conversão** (`CONVERSAO-BTC.md`): saída `OP_RETURN` com valor e dados
+  `KNTC` (versão, rede e destino `v7…`). O BTC deixa de existir no Bitcoin; a
+  rede cria um lote de KoBTC com origem (txid, saída, bloco) e paga SND da
+  reserva sem chave `RESERVE_ADDRESS`. Taxa por janela proporcional ou fixa.
+  KoBTC não se transfere nem tem resgate. A oferta total continua 1 bilhão.
+- **Observador Bitcoin** (`chain/vlock7sin-js/src/bitcoinSpv.js`): cabeçalhos
+  no estado da rede, prova de trabalho, ajuste de dificuldade a cada 2.016
+  blocos, regra de tempo, cadeia com mais trabalho e ramo Merkle com txid sem
+  testemunha. Recusa transação de 64 bytes e a do minerador.
+- **Gênese v10** (`konaet-sovereign-genesis-v10-btc-conversion`, protocolo
+  `0.8.0-sovereign-btc-conversion.1`): v9 com a Gênese 0 mais os parâmetros da
+  conversão. Nasce fechada e abre com a prova `.ots` do arquivo de abertura
+  confirmada num bloco do observador. Tipo novo de ato `vlock7sin-btc-event-v1`
+  (cabeçalhos, abertura, conversão, pagamento), aceito pelo ledger, pelo WAL,
+  pela sincronização e pelo nó. A v9 não muda.
+- `tools/conversao.mjs`: grava o arquivo de abertura e mostra o script da saída
+  `KNTC` de um destino, sem assinar nem enviar nada.
+- Testes novos: `chain/vlock7sin-js/tests/btc-conversion.test.js` (ataques e 60
+  cabeçalhos reais da mainnet, com o ajuste do bloco 977760 e a prova do selo
+  no bloco 978691) e `tests/btc-conversion-network.test.cjs` (quatro validadores).
+- Nenhuma rede v10 pública foi criada. A conversão no Bitcoin real espera
+  revisão externa e orientação jurídica.
+
 KONAET 1.12.2 / Selo pós-quântico gravado no Bitcoin
 
 - O carimbo do selo pós-quântico (`docs/autoria/genesis-0-pq.json.ots`) foi

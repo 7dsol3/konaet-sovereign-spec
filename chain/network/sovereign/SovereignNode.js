@@ -2,6 +2,7 @@
 
 const EventEmitter = require('node:events');
 const { ContractEvent } = require('../../vlock7sin-js/src/contractEvent');
+const { BtcEvent, KINDS: BTC_KINDS, createBtcEvent } = require('../../vlock7sin-js/src/btcEvent');
 const { runtime: koRuntime, auth: koAuth } = require('../../vlock7sin-js/src/koProgramRuntime');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -277,6 +278,7 @@ class SovereignNode extends EventEmitter {
   submitTransfer(eventLike, options = {}) {
     const event = normalizeAct(eventLike);
     if (event instanceof ContractEvent) throw new SovereignNodeError('INVALID_TRANSFER_TYPE', 'Use submitContract for typed contract events.');
+    if (event instanceof BtcEvent) throw new SovereignNodeError('INVALID_TRANSFER_TYPE', 'Use submitBitcoin for Bitcoin conversion events.');
     return this.#submitEvent(event, options);
   }
 
@@ -301,6 +303,21 @@ class SovereignNode extends EventEmitter {
       nonce: (state.getNonce(sender.address()) + 1n).toString(), previousRoot: state.root().toString('hex'), signature: '' }).sign(sender);
   }
 
+  /** Monta e assina uma transação da conversão (cabeçalhos, abertura, conversão ou pagamento da janela). */
+  createBitcoinEvent({ sender, kind, payload }) {
+    if (!this.genesis.conversion || !sender?.privateKeyObject) throw new SovereignNodeError('BTC_CONVERSION_NOT_ACTIVE', 'v10 genesis and a signing identity are required.');
+    if (!Object.values(BTC_KINDS).includes(kind)) throw new SovereignNodeError('INVALID_BTC_KIND', 'Unknown Bitcoin conversion event kind.');
+    const state = this.ledger.getState();
+    return createBtcEvent({ kind, payload, networkId: this.genesis.networkId, publicKey: sender.publicBytes(),
+      sequence: state.sequence + 1n, nonce: state.getNonce(sender.address()) + 1n, previousRoot: state.root() }).sign(sender);
+  }
+
+  submitBitcoin(eventLike, options = {}) {
+    const event = normalizeAct(eventLike);
+    if (!(event instanceof BtcEvent)) throw new SovereignNodeError('INVALID_BTC_TYPE', 'Typed Bitcoin conversion event required.');
+    return this.#submitEvent(event, options);
+  }
+
   submitContract(eventLike, options = {}) {
     const event = normalizeAct(eventLike);
     if (!(event instanceof ContractEvent)) throw new SovereignNodeError('INVALID_CONTRACT_TYPE', 'Typed contract event required.');
@@ -315,7 +332,7 @@ class SovereignNode extends EventEmitter {
     this.actBytes.set(id, bytes);
     this.notePendingAct(event.sequence);
     if (options.broadcast !== false) {
-      this.transport.broadcast('ACT', Object.freeze({ kind: event instanceof ContractEvent ? event.kind : 'KONAET_TRANSFER_V1', event: bytes,
+      this.transport.broadcast('ACT', Object.freeze({ kind: event instanceof ContractEvent || event instanceof BtcEvent ? event.kind : 'KONAET_TRANSFER_V1', event: bytes,
         ...(evidence ? { authorization: evidence.authorization, publicIdentity: evidence.publicIdentity } : {}) }));
     }
     this.emit('actAccepted', { id, event });
@@ -951,9 +968,9 @@ class SovereignNode extends EventEmitter {
     const { type, payload, senderId } = message;
     if (type === 'HELLO') return this.handleHello(senderId, payload);
     if (type === 'ACT') {
-      if (!['KONAET_TRANSFER_V1', 'KONAET_KO_DEPLOY_V1', 'KONAET_KO_CALL_V1'].includes(payload?.kind)) throw new SovereignNodeError('INVALID_ACT_MESSAGE', 'ACT payload kind is invalid.');
+      if (!['KONAET_TRANSFER_V1', 'KONAET_KO_DEPLOY_V1', 'KONAET_KO_CALL_V1', ...Object.values(BTC_KINDS)].includes(payload?.kind)) throw new SovereignNodeError('INVALID_ACT_MESSAGE', 'ACT payload kind is invalid.');
       const event = decodeEvent(exactBuffer(payload.event, 'event'));
-      if (payload.kind !== (event instanceof ContractEvent ? event.kind : 'KONAET_TRANSFER_V1')) throw new SovereignNodeError('INVALID_ACT_MESSAGE', 'ACT kind and event bytes differ.');
+      if (payload.kind !== (event instanceof ContractEvent || event instanceof BtcEvent ? event.kind : 'KONAET_TRANSFER_V1')) throw new SovereignNodeError('INVALID_ACT_MESSAGE', 'ACT kind and event bytes differ.');
       const evidence = payload.authorization !== undefined || payload.publicIdentity !== undefined
         ? { authorization: payload.authorization, publicIdentity: payload.publicIdentity } : undefined;
       return this.receiveAct(payload.event, evidence);

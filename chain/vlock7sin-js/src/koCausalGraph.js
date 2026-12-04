@@ -4,6 +4,7 @@
 const { createHash } = require('node:crypto');
 const { TransferEvent } = require('./event');
 const { ContractEvent } = require('./contractEvent');
+const { BtcEvent } = require('./btcEvent');
 
 const DOMAIN_ACT_ID = Buffer.from('VLOCK7SIN/ACT-ID/v1\0', 'ascii');
 const DOMAIN_NEXO_ID = Buffer.from('VLOCK7SIN/NEXO-ID/v1\0', 'ascii');
@@ -119,7 +120,8 @@ function normalizeId(value, label = 'id') {
 
 function isCoreTransferEvent(value) {
   return (value instanceof TransferEvent && Object.getPrototypeOf(value) === TransferEvent.prototype)
-    || (value instanceof ContractEvent && Object.getPrototypeOf(value) === ContractEvent.prototype);
+    || (value instanceof ContractEvent && Object.getPrototypeOf(value) === ContractEvent.prototype)
+    || (value instanceof BtcEvent && Object.getPrototypeOf(value) === BtcEvent.prototype);
 }
 
 function cloneValue(value, seen = new Map()) {
@@ -199,7 +201,8 @@ function computeActId(act, customHash = undefined) {
     throw new CausalGraphError('INVALID_ACT', 'act must be an object');
   }
   if (isCoreTransferEvent(act)) {
-    return normalizeId((act instanceof ContractEvent ? ContractEvent.prototype : TransferEvent.prototype).id.call(act), 'computed act id');
+    const prototype = act instanceof ContractEvent ? ContractEvent.prototype : act instanceof BtcEvent ? BtcEvent.prototype : TransferEvent.prototype;
+    return normalizeId(prototype.id.call(act), 'computed act id');
   }
   const prototype = Object.getPrototypeOf(act);
   if (prototype !== Object.prototype && prototype !== null) {

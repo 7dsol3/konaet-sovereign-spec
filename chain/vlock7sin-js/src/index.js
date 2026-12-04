@@ -18,6 +18,9 @@ const hybridCrypto = require('./hybridCrypto');
 const hybridTransferAuthorization = require('./hybridTransferAuthorization');
 const authorityGate = require('./authorityGate');
 const merkleAccount = require('./merkleAccount');
+const bitcoinSpv = require('./bitcoinSpv');
+const btcConversion = require('./btcConversion');
+const btcEvent = require('./btcEvent');
 const hybridQuorum = require('./hybridQuorum');
 const privacy = require('./privacy');
 const checkpoint = require('./checkpoint');
@@ -45,6 +48,9 @@ module.exports = Object.freeze({
   hybridTransferAuthorization,
   authorityGate,
   merkleAccount,
+  bitcoinSpv,
+  btcConversion,
+  btcEvent,
   hybridQuorum,
   privacy,
   checkpoint,
@@ -122,6 +128,10 @@ module.exports = Object.freeze({
   evaluateTransferLegitimacy: authorityGate.evaluateTransferLegitimacy,
   createMerkleAccount: merkleAccount.createMerkleAccount,
   verifyMerkleSpend: merkleAccount.verifySpend,
+  BitcoinRelay: bitcoinSpv.BitcoinRelay,
+  ConversionRegistry: btcConversion.ConversionRegistry,
+  BtcEvent: btcEvent.BtcEvent,
+  createBtcEvent: btcEvent.createBtcEvent,
   nativeHybridSelfTest: hybridCrypto.nativeHybridSelfTest,
   HybridPermissionedQuorum: hybridQuorum.HybridPermissionedQuorum,
   assertPublicLedgerSafe: privacy.assertPublicLedgerSafe,
