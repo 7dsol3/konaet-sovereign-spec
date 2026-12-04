@@ -722,8 +722,8 @@
     },
     {
       "path": "chain/vlock7sin-js/tests/merkle-account.test.js",
-      "bytes": 7145,
-      "sha256": "e6dd908d17c558c53f6440e2bc6b1a68b323d9b393d3d0b5db881d652c143a46"
+      "bytes": 7224,
+      "sha256": "f59cec3ff8daa66559a4eb88c4bbcf941684087558f57c88ab567ec18843d34d"
     },
     {
       "path": "chain/vlock7sin-js/tests/optimizer.test.js",

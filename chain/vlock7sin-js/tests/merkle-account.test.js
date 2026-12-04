@@ -75,7 +75,8 @@ test('folha de fora ou caminho falso não levam ao endereço; nó interno não p
   const forged = copy(createSpend(own, 0, { eventId, nextAddress: next.address }, signHybrid(stranger)));
   assert.throws(() => verifySpend({ ...forged, address: account.address, path: spend.path }), { code: 'NOT_IN_ACCOUNT' });
   assert.throws(() => verifySpend({ ...spend, path: spend.path.slice(1) }), { code: 'NOT_IN_ACCOUNT' });
-  assert.throws(() => verifySpend({ ...spend, path: [...spend.path, ...spend.path, ...spend.path] }), { code: 'INVALID_PATH' });
+  // Caminho com 5 passos (o limite é 4), sempre: o tamanho real varia com a ordem das folhas.
+  assert.throws(() => verifySpend({ ...spend, path: Array(5).fill(spend.path[0]) }), { code: 'INVALID_PATH' });
   // Um nó interno apresentado como "folha" não tem formato de folha.
   assert.throws(() => verifySpend({ ...spend, leaf: { schema: LEAF_SCHEMA, kind: 'NODE', hash: spend.path[0] } }), { code: 'INVALID_LEAF' });
 });
