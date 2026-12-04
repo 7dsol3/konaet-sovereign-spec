@@ -1,9 +1,12 @@
 import { readProof, expectedMerkleRoot, sha256Hex } from './autoria-ots.mjs';
 import { conferirRegistro } from './autoria-registro.mjs';
+import { conferirSeloPq } from './genese-0-pq.mjs';
 
 const PROOF = 'autoria/autoria-20261201-043932Z.txt.ots';
 const REGISTRO = 'autoria/registro-konaet.json';
 const REGISTRO_OTS = 'autoria/registro-konaet.json.ots';
+const GENESE = 'autoria/genesis-0.json';
+const SELO_PQ = 'autoria/genesis-0-pq.json';
 const EXPLORERS = ['https://blockstream.info/api', 'https://mempool.space/api'];
 const $ = selector => document.querySelector(selector);
 const brasilia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'medium' });
@@ -122,15 +125,34 @@ async function verifyNative() {
       if (String(anchored.height) !== $('#native-block').textContent.trim()) throw Error('O primeiro bloco do comprovante não é o desta página.');
       nativeRow(`Ancorado no Bitcoin: o registro já existia no bloco ${anchored.height} (${brasilia.format(new Date(anchored.time * 1000))}); ${points.length} de ${points.length} blocos conferidos (${anchored.source}).`, true);
     } catch (error) { anchored = null; nativeRow(error.message, false); }
+    // Selo pós-quântico: a mesma chave do autor ligada a uma ML-DSA-65 pelo selo da Gênese 0.
+    let selo = null;
+    try {
+      const [geneseResponse, seloResponse] = await Promise.all([fetch(GENESE), fetch(SELO_PQ)]);
+      if (!geneseResponse.ok || !seloResponse.ok) throw Error('O selo pós-quântico da chave do autor não foi encontrado.');
+      const [genese, seloPq] = await Promise.all([geneseResponse.json(), seloResponse.json()]);
+      const conferido = await conferirSeloPq(seloPq, genese);
+      const chaveAutor = registro.autor?.chavePublica;
+      const mesma = conferido.ok && seloPq.founder?.public_key === chaveAutor && genese.founder?.public_key === chaveAutor;
+      nativeRow(mesma
+        ? `Selo pós-quântico: a chave do autor (${chaveAutor.slice(0, 8)}…) está ligada a uma chave ML-DSA-65 (FIPS 204) pelo selo da Gênese 0; Ed25519 e ML-DSA-65 conferidos neste navegador.`
+        : 'O selo pós-quântico não confere com a chave do autor.', mesma);
+      if (mesma) {
+        selo = seloPq;
+        const chip = document.createElement('span'); chip.textContent = 'ML-DSA-65 · selo pós-quântico';
+        if (![...document.querySelectorAll('.features span')].some(item => item.textContent === chip.textContent)) $('.features')?.append(chip);
+      }
+    } catch (error) { nativeRow(error.message, false); }
     $('#native-detail').textContent = JSON.stringify({
       autor: resultado.evento.remetente, cartorio: resultado.evento.destino, nota: resultado.evento.memo,
       evento: registro.evento.id, fechamento: registro.fechamento.sequencia, certificado: resultado.certificadoId,
       validadores: resultado.assinantes, genese: registro.rede.genesisId, sha256DoComprovante: otsSha256,
       sha256DoRegistro: registroSha256, blocoBitcoin: anchored?.height ?? null,
+      seloPosQuantico: selo ? { sha3_512: selo.hash, identidade: selo.post_quantum_identity.fingerprint } : null,
     }, null, 2);
-    if (!resultado.ok || !anchored) throw Error('Um passo do registro não confere. Veja a lista abaixo.');
+    if (!resultado.ok || !anchored || !selo) throw Error('Um passo do registro não confere. Veja a lista abaixo.');
     $('#native-title').textContent = 'Confirmado na rede Konaet';
-    $('#native-message').textContent = `A chave do endereço ${resultado.evento.remetente.slice(0, 9)}… assinou a autoria, ${resultado.assinantes.length} de ${registro.rede.validadores.length} validadores certificaram o fechamento ${registro.fechamento.sequencia} e o registro está ancorado no bloco ${anchored.height} do Bitcoin. Cada passo foi refeito neste navegador.`;
+    $('#native-message').textContent = `A chave do endereço ${resultado.evento.remetente.slice(0, 9)}… assinou a autoria, ${resultado.assinantes.length} de ${registro.rede.validadores.length} validadores certificaram o fechamento ${registro.fechamento.sequencia} o registro está ancorado no bloco ${anchored.height} do Bitcoin e a chave do autor tem selo pós-quântico ML-DSA-65. Cada passo foi refeito neste navegador.`;
   } catch (error) {
     panel.dataset.state = 'error';
     $('#native-title').textContent = 'Não foi possível confirmar';
