@@ -17,6 +17,7 @@ const network = require('./network');
 const hybridCrypto = require('./hybridCrypto');
 const hybridTransferAuthorization = require('./hybridTransferAuthorization');
 const authorityGate = require('./authorityGate');
+const merkleAccount = require('./merkleAccount');
 const hybridQuorum = require('./hybridQuorum');
 const privacy = require('./privacy');
 const checkpoint = require('./checkpoint');
@@ -43,6 +44,7 @@ module.exports = Object.freeze({
   hybridCrypto,
   hybridTransferAuthorization,
   authorityGate,
+  merkleAccount,
   hybridQuorum,
   privacy,
   checkpoint,
@@ -118,6 +120,8 @@ module.exports = Object.freeze({
   verifyAuthorityPolicy: authorityGate.verifyAuthorityPolicy,
   createCoAuthorization: authorityGate.createCoAuthorization,
   evaluateTransferLegitimacy: authorityGate.evaluateTransferLegitimacy,
+  createMerkleAccount: merkleAccount.createMerkleAccount,
+  verifyMerkleSpend: merkleAccount.verifySpend,
   nativeHybridSelfTest: hybridCrypto.nativeHybridSelfTest,
   HybridPermissionedQuorum: hybridQuorum.HybridPermissionedQuorum,
   assertPublicLedgerSafe: privacy.assertPublicLedgerSafe,

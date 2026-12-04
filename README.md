@@ -15,7 +15,7 @@
 no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.12.0 · .ko Studio · Gênese v9**
+**Native Chain · Console 1.12.1 · .ko Studio · Gênese v9**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -46,6 +46,9 @@ e um console que inicia quatro processos validadores no seu computador.
   assinatura válida não basta. Acima do limite da política, a transferência
   precisa de co-autorizações híbridas de aparelhos independentes; uma chave
   roubada sozinha é recusada pelo ledger.
+- **[Conta Merkle](CONTA-MERKLE.md)** (1.12.1): o endereço `vq…` é a raiz
+  Merkle de regras pós-quânticas (Ed25519 + ML-DSA-65, SLH-DSA e portão com
+  prazo); o gasto revela só a regra usada e já assina o próximo endereço.
 
 ## Edição 1.10: ataques conhecidos, ativo próprio e assinatura pós-quântica
 
@@ -353,6 +356,7 @@ Contato para licenças e parcerias: [7dsol3](https://github.com/7dsol3) ou
 - [Nomenclatura Konaet](NOMENCLATURE.md)
 - [Perfil de evento assinado](PROTOCOL.md)
 - [Portão de legitimidade: assinatura válida não é autorização](AUTHORITY-GATE.md)
+- [Conta Merkle: endereço como raiz de regras pós-quânticas](CONTA-MERKLE.md)
 - [Testes, resultados e escopo](EVIDENCE.md)
 - [Segurança](SECURITY.md), [licença BUSL 1.1](LICENSE) e [componentes de terceiros](NOTICE)
 

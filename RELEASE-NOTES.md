@@ -1,3 +1,14 @@
+KONAET 1.12.1 / Conta Merkle e selo na página da Autoria
+
+- **Conta Merkle** (`CONTA-MERKLE.md`): endereço `vq…` de 32 bytes, hash da raiz
+  Merkle de regras de gasto. Folhas Ed25519 + ML-DSA-65 (FIPS 204), SLH-DSA
+  (FIPS 205, só hash) e portão com k co-signatários e prazo. O gasto revela só
+  a folha usada e assina o próximo endereço; reusar a raiz é recusado. Módulo
+  `chain/vlock7sin-js/src/merkleAccount.js`, ainda fora do consenso da v9.
+- A página da Autoria ganha o passo "Selo pós-quântico": a chave do autor é a
+  mesma ligada à ML-DSA-65 pelo selo da Gênese 0, conferido no navegador.
+- Teste novo: `chain/vlock7sin-js/tests/merkle-account.test.js`.
+
 KONAET 1.12.0 / Selo pós-quântico e portão de legitimidade
 
 - **Selo pós-quântico da Gênese 0** (`docs/autoria/genesis-0-pq.json`): a mesma
