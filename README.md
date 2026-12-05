@@ -15,7 +15,7 @@
 proposta no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.16.0 · .ko Studio · Gênese v10**
+**Native Chain · Console 1.17.0 · .ko Studio · Gênese v10**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -35,6 +35,15 @@ e um console que inicia quatro processos validadores no seu computador.
 [Releases](https://github.com/7dsol3/konaet-sovereign-spec/releases)
 
 ![Mapa de alto nível: regras .ko, validação, VLOCK7SIN e estado; Money DNA e ativos com identidades próprias.](assets/konaet-architecture.svg)
+
+## Edição 1.17: operadores independentes e pacote de auditoria
+
+- **[Rede v10 com operadores independentes](OPERADORES-V10.md):** o gerador de gênese monta a v10
+  a partir do roster público, o validador de operador aceita eventos de Bitcoin pelo `/submit` e
+  mostra `/bitcoin`. O serviço de cabeçalhos (`npm run kobtc-relay`) fala só com o validador do
+  próprio operador e não guarda carteira.
+- **[Escopo da auditoria](AUDIT-SCOPE.md)** atualizado para a v10: componentes, dez propriedades,
+  modelo de ameaça e o texto do pedido de proposta.
 
 ## Edição 1.16: KoBTC rodando com BTC de teste
 

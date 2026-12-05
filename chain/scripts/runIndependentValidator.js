@@ -12,6 +12,8 @@ const { canonicalBytes } = require('../vlock7sin-js/src/causalGraph');
 const { SovereignNode, validateGenesis, HYBRID_PROFILE } = require('../network/sovereign');
 const { ContractEvent } = require('../vlock7sin-js/src/contractEvent');
 const { decodeEvent } = require('../vlock7sin-js/src/event');
+const { BtcEvent } = require('../vlock7sin-js/src/btcEvent');
+const { conversionStatus } = require('../network/sovereign/conversionStatus');
 const { startPeerHeartbeat } = require('./operatorHeartbeat');
 
 function privateAddress(host) {
@@ -161,10 +163,17 @@ async function start(file) {
       const health = readiness(); res.writeHead(health.ready ? 200 : 503).end(JSON.stringify(health)); return;
     }
     if (req.method === 'GET' && req.url === '/status') { res.end(JSON.stringify(status())); return; }
-    if (req.method === 'GET' && /^\/account\/v7[a-z2-7]{32}$/.test(req.url)) {
+    if (req.method === 'GET' && /^\/account\/(v7[a-z2-7]{32}|vq[a-z2-7]{52})$/.test(req.url)) {
       const address = req.url.slice('/account/'.length), state = node.ledger.getState();
-      res.end(JSON.stringify({ address, nonce: state.getNonce(address).toString(), balanceAtomic: state.getBalance(address).toString(),
+      const merkle = address.startsWith('vq');
+      if (merkle && !state.conversion) { res.writeHead(404).end(JSON.stringify({ code: 'MERKLE_ACCOUNTS_NOT_ACTIVE' })); return; }
+      res.end(JSON.stringify({ address, nonce: merkle ? null : state.getNonce(address).toString(), balanceAtomic: state.balanceOf(address).toString(),
+        ...(state.conversion ? { kobtcSats: state.conversion.kobtcBalance(address).toString() } : {}),
         sequence: state.sequence.toString(), root: state.root().toString('hex') })); return;
+    }
+    if (req.method === 'GET' && node.genesis.conversion && /^\/bitcoin(\?hashes=[0-9a-f]{64}(,[0-9a-f]{64}){0,15})?$/.test(req.url)) {
+      const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('=') + 1).split(',') : [];
+      res.end(JSON.stringify(conversionStatus(node, { hashes: query }))); return;
     }
     if (req.method === 'GET' && node.genesis.contractRuntime && /^\/contract\/[0-9a-f]{64}$/.test(req.url)) {
       const state = node.ledger.getState(), record = state.contract(req.url.slice('/contract/'.length));
@@ -186,18 +195,26 @@ async function start(file) {
       const chunks = []; let bytes = 0;
       for await (const chunk of req) {
         bytes += chunk.length;
-        if (bytes > 131072) throw Error('TRANSFER_TOO_LARGE');
+        // Na v10 uma prova de conversão leva a transação do Bitcoin inteira (até 50 KB) em base64.
+        if (bytes > (node.genesis.conversion ? 262144 : 131072)) throw Error('TRANSFER_TOO_LARGE');
         chunks.push(chunk);
       }
       let transactionId;
       if (hybridRequired) {
         const envelope = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        assert.deepEqual(Object.keys(envelope).sort(), ['authorization', 'eventBase64', 'publicIdentity'].sort());
+        const keys = Object.keys(envelope).filter(key => key !== 'coAuthorizations').sort();
+        assert.deepEqual(keys, ['authorization', 'eventBase64', 'publicIdentity'].sort());
+        assert.ok(envelope.coAuthorizations === undefined || (Array.isArray(envelope.coAuthorizations) && envelope.coAuthorizations.length <= 16));
         assert.equal(typeof envelope.eventBase64, 'string');
         const eventBytes = Buffer.from(envelope.eventBase64, 'base64');
         assert.ok(eventBytes.length > 0 && eventBytes.toString('base64') === envelope.eventBase64);
-        transactionId = node.submitTransfer(eventBytes, { authorization: envelope.authorization,
-          publicIdentity: envelope.publicIdentity });
+        const options = { authorization: envelope.authorization, publicIdentity: envelope.publicIdentity,
+          ...(envelope.coAuthorizations ? { coAuthorizations: envelope.coAuthorizations } : {}) };
+        // Na v10, eventos de Bitcoin e de regras de conta também chegam com a autorização híbrida.
+        const decoded = decodeEvent(eventBytes);
+        transactionId = decoded instanceof BtcEvent ? node.submitBitcoin(decoded, options)
+          : decoded instanceof ContractEvent ? node.submitContract(decoded, options)
+            : node.submitTransfer(eventBytes, options);
       } else {
         const event = decodeEvent(Buffer.concat(chunks));
         transactionId = event instanceof ContractEvent ? node.submitContract(event) : node.submitTransfer(event);
