@@ -142,6 +142,11 @@ valor.
 
 O registro guarda até 5.000 lotes por rede.
 
+Na janela, o preço do SND é descoberto por quem converte, não fixado pelo fundador:
+`sats por SND = sats queimados na janela ÷ SND da reserva`. O validador mostra esse número em
+`GET /bitcoin` (campo `rate.satsPerSnd`) enquanto a janela recebe provas, e o serviço de
+cabeçalhos manda o `KONAET_BTC_CLAIM_V1` de cada lote quando ela fecha.
+
 ## Ataques testados
 
 `chain/vlock7sin-js/tests/btc-conversion.test.js` e
@@ -190,7 +195,7 @@ de ponta a ponta com BTC de teste em [KOBTC-SIGNET.md](KOBTC-SIGNET.md).
   usa relógio local (regra das 2 horas), porque o resultado precisa ser igual em
   todos os nós. Reorganizações mais fundas que N depois de uma conversão aceita
   não desfazem a conversão; por isso N deve ser conservador.
-- Redes de teste do Bitcoin (testnet4, signet) não estão no perfil; o `regtest`
-  existe só para os testes.
+- O perfil aceita `mainnet` e `signet`. A testnet4 não está no perfil; o `regtest` existe
+  só para os testes.
 - Os validadores ainda assinam os certificados só com Ed25519 (ver
   [ASSINATURA-HIBRIDA.md](ASSINATURA-HIBRIDA.md)).

@@ -6,6 +6,24 @@ Isso vale para transferências, contratos `.ko` e atos da conversão BTC →
 KoBTC → SND. E cada conta fica presa à identidade híbrida com que assinou pela
 primeira vez.
 
+## Tamanho das assinaturas
+
+Medido com a implementação do OpenSSL no Node.js 24, a mesma que a rede usa:
+
+| Algoritmo | Assinatura | Chave pública | Pós-quântica |
+| --- | --- | --- | --- |
+| Ed25519 | 64 bytes | 32 bytes | Não |
+| ML-DSA-44 | 2.420 bytes | 1.312 bytes | Sim |
+| ML-DSA-65 | 3.309 bytes | 1.952 bytes | Sim |
+| **KONAET híbrida (Ed25519 + ML-DSA-65)** | **3.373 bytes** | **1.984 bytes** | **Sim** |
+| ML-DSA-87 | 4.627 bytes | 2.592 bytes | Sim |
+| SLH-DSA-SHA2-256s | 29.792 bytes | 64 bytes | Sim |
+
+A Konaet usa a ML-DSA-65 (nível 3 do NIST, [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final))
+junto com a Ed25519. Uma transação só vale com as duas, então continua segura enquanto uma
+delas resistir. A SLH-DSA (só funções de hash, FIPS 205) é uma das folhas possíveis da
+[Conta Merkle](CONTA-MERKLE.md), onde o tamanho pesa menos que a segurança de longo prazo.
+
 ## Regras de consenso
 
 1. A gênese v10 exige o perfil `HYBRID_TRANSFER_PROFILE`. Uma v10 sem ele é

@@ -8,6 +8,23 @@ const { RESERVE_ADDRESS } = require('./SovereignGenesis');
 const ADDRESS = /^(v7[a-z2-7]{32}|vq[a-z2-7]{52})$/;
 const HASH = /^[0-9a-f]{64}$/;
 
+/**
+ * Taxa da gênese. Na janela proporcional, o preço do SND sai de quanto BTC foi queimado:
+ * sats por SND = sats da janela ÷ SND da reserva. Antes de fechar, é o preço parcial.
+ */
+function rateStatus(params, conversion, relay) {
+  const rate = params.rate;
+  if (rate.model !== 'window') return { model: rate.model, sndAtomicPerBtc: rate.sndAtomicPerBtc };
+  const windowSats = conversion.windowSats;
+  const reserveSnd = BigInt(params.reserveAtomic) / 1_000_000_000n;
+  const claimable = relay.best.height - params.relayWindow > rate.endHeight;
+  // sats por SND com 8 casas: (sats × 10^8) ÷ SND, em texto, sem perder precisão.
+  const scaled = reserveSnd > 0n ? (windowSats * 100_000_000n) / reserveSnd : 0n;
+  return { model: 'window', startHeight: rate.startHeight, endHeight: rate.endHeight, windowSats: windowSats.toString(),
+    open: relay.best.height <= rate.endHeight, claimable,
+    satsPerSnd: `${scaled / 100_000_000n}.${(scaled % 100_000_000n).toString().padStart(8, '0')}` };
+}
+
 function conversionStatus(node, { addresses = [], hashes = [] } = {}) {
   const state = node.ledger.getState();
   const conversion = state.conversion;
@@ -28,6 +45,7 @@ function conversionStatus(node, { addresses = [], hashes = [] } = {}) {
     validatorId: node.validatorId, sequence: node.ledger.sequence.toString(10), root: node.ledger.root,
     peers: node.transport.status().peers.length, paramsHash: conversion.paramsHash, networkTag: conversion.networkTag,
     opened: conversion.opened, opening: snapshot.opening ?? null, lots: snapshot.lots,
+    rate: rateStatus(node.genesis.conversion, conversion, relay),
     bitcoin: { network: relay.network, best: { height: relay.best.height, hash: relay.best.hash }, recent,
       confirmations: Object.fromEntries(hashes.map((hash) => [hash, relay.confirmations(hash)])) },
     reserveAtomic: state.getBalance(RESERVE_ADDRESS).toString(),

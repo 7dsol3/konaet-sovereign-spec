@@ -33,7 +33,7 @@ async function eventually(check, description, timeout = 30000) {
   assert.fail(description);
 }
 
-test('v10 com 4 operadores independentes: serviço de cabeçalhos abre a rede, converte e sobrevive a reinício', { timeout: 180000 }, async (t) => {
+async function operators(t, rate) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'konaet-v10-operators-'));
   const nodes = []; const configs = []; let reservations;
   t.after(async () => {
@@ -63,16 +63,14 @@ test('v10 com 4 operadores independentes: serviço de cabeçalhos abre a rede, c
   const bitcoin = new FakeBitcoin();
   const reserve = 100_000_000n * 1_000_000_000n;
   const conversion = { schema: conv.SCHEMA, bitcoinNetwork: 'regtest', checkpoint: bitcoin.chain.checkpoint, relayWindow: 144,
-    confirmations: 2, minimumSats: '10000', reserveAtomic: reserve.toString(), rate: { model: 'fixed', sndAtomicPerBtc: (1_000_000n * 1_000_000_000n).toString() } };
+    confirmations: 2, minimumSats: '10000', reserveAtomic: reserve.toString(), rate };
   const roster = { scope: 'private-testnet-no-value', format: CONVERSION_FORMAT, networkId: 77991234, createdAt: '2026-12-05T00:00:00.000Z',
     contractRuntime: AUTHORIZED_PROFILE, nativePolicy: compileKoPolicy(fs.readFileSync(path.join(ROOT, 'chain/contracts-ko/SindraRuntime.ko'), 'utf8')),
     deploymentPolicy: { schema: 'konaet.contract-deployment-policy.v1', deployers: [{ address: founder.address(), maxContracts: 1 }] },
     validators: identities.map((identity, index) => ({ id: `validator-${index}`, administratorId: `operador-${index}`, publicKey: identity.publicBytes().toString('hex') })),
     allocations: [{ address: founder.address(), amountAtomic: (UNIT.initialSupplyAtomic - reserve).toString() }, { address: RESERVE_ADDRESS, amountAtomic: reserve.toString() }],
     conversion };
-  assert.throws(() => build({ ...roster, conversion: { ...conversion, bitcoinNetwork: 'mainnet' } }), /TEST_BITCOIN_NETWORK_ONLY/);
   const genesis = build(roster);
-  assert.equal(build(JSON.parse(JSON.stringify(roster))).genesisId, genesis.genesisId, 'o mesmo roster dá a mesma gênese em qualquer máquina');
 
   reservations = await reserveFixturePorts(8);
   const genesisBytes = Buffer.from(JSON.stringify(genesis)); const meshPorts = reservations.ports.slice(0, 4); const statusPorts = reservations.ports.slice(4);
@@ -109,6 +107,17 @@ test('v10 com 4 operadores independentes: serviço de cabeçalhos abre a rede, c
   const views = () => Promise.all(statusPorts.map(async (port) => (await fetch(`http://127.0.0.1:${port}/bitcoin`)).json()));
   const sameEverywhere = async () => { const rows = await views(); return new Set(rows.map((row) => `${row.sequence}:${row.root}`)).size === 1 ? rows : null; };
 
+  const wallet = btc.TestWallet.generate({ network: 'regtest' });
+  const coins = async () => (await bitcoin.utxos(wallet.taprootAddress)).map((row) => ({ ...row, script: wallet.taprootScript.toString('hex') }))
+    .concat((await bitcoin.utxos(wallet.address)).map((row) => ({ ...row, script: wallet.script.toString('hex') })));
+  return { base, nodes, configs, statusPorts, tokens, bitcoin, relay, validator, views, sameEverywhere, wallet, coins, destination, reserve, genesis, roster, conversion };
+}
+
+test('v10 com 4 operadores independentes: serviço de cabeçalhos abre a rede, converte e sobrevive a reinício', { timeout: 180000 }, async (t) => {
+  const { nodes, configs, statusPorts, tokens, bitcoin, relay, validator, sameEverywhere, wallet, coins, destination, reserve, genesis, roster, conversion } = await operators(t, { model: 'fixed', sndAtomicPerBtc: (1_000_000n * 1_000_000_000n).toString() });
+  void tokens;
+  assert.throws(() => build({ ...roster, conversion: { ...conversion, bitcoinNetwork: 'mainnet' } }), /TEST_BITCOIN_NETWORK_ONLY/);
+  assert.equal(build(JSON.parse(JSON.stringify(roster))).genesisId, genesis.genesisId, 'o mesmo roster dá a mesma gênese em qualquer máquina');
   // 1. Cabeçalhos: o Bitcoin anda e os quatro validadores guardam o mesmo.
   bitcoin.mine(3);
   await relay.tick();
@@ -118,10 +127,7 @@ test('v10 com 4 operadores independentes: serviço de cabeçalhos abre a rede, c
   assert.equal(rows[0].opened, false);
 
   // 2. Abertura: alguém grava o carimbo com a própria carteira; o serviço só acompanha o txid.
-  const wallet = btc.TestWallet.generate({ network: 'regtest' });
   bitcoin.fund(wallet.taprootScript, 1_000_000n); bitcoin.mine();
-  const coins = async () => (await bitcoin.utxos(wallet.taprootAddress)).map((row) => ({ ...row, script: wallet.taprootScript.toString('hex') }))
-    .concat((await bitcoin.utxos(wallet.address)).map((row) => ({ ...row, script: wallet.script.toString('hex') })));
   const stamp = wallet.build({ utxos: await coins(), outputs: [{ value: 0n, script: btc.stampScript(await relay.openingDigest()) }] });
   bitcoin.accept(stamp.hex); bitcoin.mine();
   relay.follow(stamp.txid, 'opening');
@@ -166,4 +172,43 @@ test('v10 com 4 operadores independentes: serviço de cabeçalhos abre a rede, c
   await relay.tick();
   rows = await sameEverywhere();
   assert.ok(rows && rows[0].bitcoin.best.height === bitcoin.chain.tip.height && rows.every((row) => row.opened));
+});
+
+test('v10 com taxa por janela: o preço do SND sai do BTC queimado e cada lote recebe a sua parte', { timeout: 180000 }, async (t) => {
+  const { bitcoin, relay, validator, sameEverywhere, wallet, coins, destination, reserve, statusPorts } = await operators(t, { model: 'window', startHeight: 1001, endHeight: 1010 });
+  const other = vcrypto.IdentityKeypair.generate().address();
+  bitcoin.mine(2); bitcoin.fund(wallet.taprootScript, 2_000_000n); bitcoin.mine();
+  await relay.tick();
+  const stamp = wallet.build({ utxos: await coins(), outputs: [{ value: 0n, script: btc.stampScript(await relay.openingDigest()) }] });
+  bitcoin.accept(stamp.hex); bitcoin.mine(2); relay.follow(stamp.txid, 'opening');
+  await relay.tick();
+  let rows = await sameEverywhere();
+  assert.ok(rows.every((row) => row.opened));
+  const tag = rows[0].networkTag;
+  // Duas pessoas queimam valores diferentes dentro da janela.
+  const burnA = wallet.build({ utxos: await coins(), outputs: [{ value: 300000n, script: conv.outputScript(conv.encodePayload({ networkTag: tag, destination })) }] });
+  bitcoin.accept(burnA.hex);
+  const burnB = wallet.build({ utxos: (await coins()).filter((row) => !burnA.inputs.includes(`${row.txid}:${row.vout}`)), outputs: [{ value: 100000n, script: conv.outputScript(conv.encodePayload({ networkTag: tag, destination: other })) }] });
+  bitcoin.accept(burnB.hex); bitcoin.mine(2);
+  assert.ok(bitcoin.chain.tip.height <= 1010, 'as duas conversões caem dentro da janela');
+  relay.follow(burnA.txid); relay.follow(burnB.txid);
+  await relay.tick();
+  rows = await sameEverywhere();
+  assert.equal(rows[0].rate.model, 'window');
+  assert.equal(rows[0].rate.windowSats, '400000');
+  assert.equal(rows[0].rate.satsPerSnd, '0.00400000', '400.000 sats ÷ 100.000.000 SND');
+  assert.equal(rows[0].rate.claimable, false);
+  assert.ok(rows[0].lots.every((lot) => lot.claimed === false), 'na janela o SND ainda não saiu');
+  // A janela fecha: o observador passa de endHeight + relayWindow e o serviço paga os lotes.
+  bitcoin.mine(1010 + 144 + 1 - bitcoin.chain.tip.height);
+  await relay.tick();
+  rows = await sameEverywhere();
+  assert.ok(rows, 'os quatro validadores na mesma raiz');
+  assert.equal(rows[0].rate.claimable, true);
+  assert.ok(rows[0].lots.every((lot) => lot.claimed === true));
+  const balance = async (address) => (await (await fetch(`http://127.0.0.1:${statusPorts[1]}/account/${address}`)).json()).balanceAtomic;
+  assert.equal(await balance(destination), ((reserve * 3n) / 4n).toString(), '3/4 da reserva para quem queimou 300.000 sats');
+  assert.equal(await balance(other), (reserve / 4n).toString(), '1/4 para quem queimou 100.000');
+  assert.equal(rows[0].reserveAtomic, '0');
+  void validator;
 });

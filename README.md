@@ -15,7 +15,7 @@
 proposta no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.17.0 · .ko Studio · Gênese v10**
+**Native Chain · Console 1.18.0 · .ko Studio · Gênese v10**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -35,6 +35,17 @@ e um console que inicia quatro processos validadores no seu computador.
 [Releases](https://github.com/7dsol3/konaet-sovereign-spec/releases)
 
 ![Mapa de alto nível: regras .ko, validação, VLOCK7SIN e estado; Money DNA e ativos com identidades próprias.](assets/konaet-architecture.svg)
+
+## Edição 1.18: preço do SND pela janela e assinaturas medidas
+
+- **Preço descoberto:** na taxa por janela, `GET /bitcoin` mostra quantos sats custou cada SND
+  (BTC queimado na janela ÷ SND da reserva), e o serviço de cabeçalhos paga cada lote quando a
+  janela fecha. Testado com quatro operadores independentes.
+- **[Tamanho das assinaturas](ASSINATURA-HIBRIDA.md#tamanho-das-assinaturas)** medido: Ed25519
+  64 bytes, KONAET híbrida 3.373 bytes, ML-DSA-87 4.627 bytes, SLH-DSA-256s 29.792 bytes.
+- **[Autorização de operador](AUTORIZACAO-OPERADOR.md):** modelo da licença para rodar um
+  validador.
+- Ações do CI atualizadas (checkout, setup-node, upload/download-artifact, setup-dotnet).
 
 ## Edição 1.17: operadores independentes e pacote de auditoria
 

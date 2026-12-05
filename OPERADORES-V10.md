@@ -13,7 +13,8 @@ parecer jurídico. O gerador de gênese recusa a mainnet (`TEST_BITCOIN_NETWORK_
 | Quem converte | Qualquer pessoa | A própria carteira de BTC e a própria conta Konaet |
 
 Nenhum arquivo privado passa de uma máquina para outra. O coordenador só recebe chaves
-públicas.
+públicas. Cada operador assina antes a [autorização de operador](AUTORIZACAO-OPERADOR.md),
+que é a licença para rodar um validador.
 
 ## 1. Cada operador cria a identidade
 
@@ -82,7 +83,7 @@ Na v10, a interface local do validador (loopback) acrescenta:
 
 | Rota | O que devolve |
 | --- | --- |
-| `GET /bitcoin` | Bitcoin guardado (altura, hash, últimos 12 blocos), abertura, lotes de KoBTC, reserva |
+| `GET /bitcoin` | Bitcoin guardado (altura, hash, últimos 12 blocos), abertura, lotes de KoBTC, reserva e taxa (na janela, o preço descoberto em sats por SND) |
 | `GET /bitcoin?hashes=h1,h2` | O mesmo, com as confirmações desses blocos |
 | `GET /account/v7…` ou `/account/vq…` | Saldo de SND, KoBTC e nonce |
 | `POST /submit` | Eventos de Bitcoin, de regras de conta e transferências, com a autorização híbrida |
