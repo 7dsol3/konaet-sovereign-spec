@@ -15,7 +15,7 @@
 proposta no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.15.0 · .ko Studio · Gênese v10**
+**Native Chain · Console 1.16.0 · .ko Studio · Gênese v10**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -35,6 +35,16 @@ e um console que inicia quatro processos validadores no seu computador.
 [Releases](https://github.com/7dsol3/konaet-sovereign-spec/releases)
 
 ![Mapa de alto nível: regras .ko, validação, VLOCK7SIN e estado; Money DNA e ativos com identidades próprias.](assets/konaet-architecture.svg)
+
+## Edição 1.16: KoBTC rodando com BTC de teste
+
+- **[KoBTC na signet](KOBTC-SIGNET.md):** `npm run kobtc` sobe quatro validadores v10 no seu PC,
+  observando a signet (a rede de teste pública do Bitcoin). A rede abre por um carimbo no
+  próprio Bitcoin, e o BTC de teste queimado numa saída `KNTC` vira KoBTC e SND na sua conta.
+- **Perfil `signet` no observador:** testado com cabeçalhos reais, incluindo o ajuste de
+  dificuldade do bloco 332640.
+- **Carteira de teste e envio direto aos nós da signet:** a API padrão dos nós recusa
+  transações que queimam valor.
 
 ## Edição 1.15: portão de legitimidade e Conta Merkle no consenso
 

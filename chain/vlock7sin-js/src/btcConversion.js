@@ -68,7 +68,7 @@ function atomic(value, label, min = 1n) {
 function normalizeParams(input) {
   exact(input, ['schema', 'bitcoinNetwork', 'checkpoint', 'relayWindow', 'confirmations', 'minimumSats', 'reserveAtomic', 'rate', 'genesisAccountsRoot'], 'conversion');
   if (input.schema !== SCHEMA) fail('CONVERSION_PARAMS_INVALID', `schema must be ${SCHEMA}`);
-  spv.NETWORKS[input.bitcoinNetwork] ?? fail('CONVERSION_PARAMS_INVALID', 'bitcoinNetwork must be mainnet or regtest');
+  spv.NETWORKS[input.bitcoinNetwork] ?? fail('CONVERSION_PARAMS_INVALID', 'bitcoinNetwork must be mainnet, signet or regtest');
   const checkpoint = exact(input.checkpoint, ['height', 'header', 'periodStartTime', 'previousTimes'], 'checkpoint');
   const rate = input.rate;
   let normalizedRate;

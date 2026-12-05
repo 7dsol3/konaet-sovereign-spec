@@ -176,6 +176,11 @@ Na rede de quatro validadores, cabeçalhos, abertura e conversão passam pelo
 consenso com certificado de 3 dos 4. Um validador que entra depois recebe o
 estado v10 pela sincronização, e um nó reiniciado refaz o mesmo estado pelo WAL.
 
+## Rede de teste
+
+O observador também aceita a `signet`, a rede de teste pública do Bitcoin. A conversão roda
+de ponta a ponta com BTC de teste em [KOBTC-SIGNET.md](KOBTC-SIGNET.md).
+
 ## Limites desta edição
 
 - A conversão roda no código e nos testes. Nenhuma rede v10 pública foi criada:

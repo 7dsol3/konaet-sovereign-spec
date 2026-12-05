@@ -1,0 +1,51 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="konaet-token" content="__CSRF_TOKEN__"><title>KoBTC na signet · Konaet</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+<header><a class="brand" href="/"><span>Konaet <small>KOBTC · REDE DE TESTE</small></span></a><div><span class="badge">BTC de teste (signet) · sem valor</span><button id="shutdown" class="quiet">Encerrar</button></div></header>
+<main>
+  <div class="intro"><span class="eyebrow">GÊNESE V10 · CONVERSÃO BTC → KOBTC → SND</span><h1>O Bitcoin passa pela Konaet.</h1>
+    <p>Quatro validadores no seu PC observam a rede de teste do Bitcoin. A rede abre por um carimbo no próprio Bitcoin, e cada BTC de teste queimado numa saída KNTC vira um lote de KoBTC e SND na sua conta, depois de confirmado.</p></div>
+  <div class="warn">Rede de teste: as moedas da signet não têm valor e os números desta gênese são provisórios (1 BTC = 1.000.000 SND, <span id="conf-text">2</span> confirmações). A carteira de teste guarda a chave só neste PC.</div>
+  <section class="flow">
+    <div class="step" id="step-1"><b>1 · FUNDOS</b><span>Mande BTC de teste para a carteira</span></div>
+    <div class="step" id="step-2"><b>2 · ABERTURA</b><span id="opening-text">Carimbo no Bitcoin</span></div>
+    <div class="step" id="step-3"><b>3 · CONVERSÃO</b><span>Queime BTC numa saída KNTC</span></div>
+    <div class="step" id="step-4"><b>4 · KOBTC + SND</b><span>Os validadores creditam a conta</span></div>
+  </section>
+  <div id="connection" role="status">Ligando os validadores…</div>
+  <section class="stats"><article><label>Bitcoin guardado pela rede / topo da signet</label><strong id="heights">—</strong></article><article><label>Fechamentos da rede</label><strong id="sequence">—</strong></article><article><label>Validadores em acordo</label><strong id="converged">—</strong></article></section>
+  <div class="columns">
+    <section class="panel wallet"><h2>Carteira de teste</h2>
+      <label>Endereço da signet (mande BTC de teste para cá)</label><code id="wallet-address">—</code>
+      <label>O mesmo, em Taproot (para torneiras que pedem tb1p…)</label><code id="wallet-taproot">—</code>
+      <div class="row"><span>Saldo confirmado</span><strong id="wallet-confirmed">—</strong></div>
+      <div class="row"><span>Chegando</span><strong id="wallet-pending">—</strong></div>
+      <p class="muted links" id="faucets"></p>
+    </section>
+    <section class="panel"><h2>Sua conta Konaet</h2>
+      <code class="copy" id="account-address">—</code>
+      <div class="row"><span>SND</span><strong class="big" id="account-snd">—</strong></div>
+      <div class="row"><span>KoBTC (lotes convertidos)</span><strong id="account-kobtc">—</strong></div>
+      <div class="row"><span>Reserva da conversão</span><strong id="reserve">—</strong></div>
+    </section>
+  </div>
+  <div class="columns">
+    <section class="panel"><h2>Converter BTC de teste</h2>
+      <form id="convert"><label>Quantidade em sats (mínimo <span id="minimum">10000</span>)<input id="sats" inputmode="numeric" value="100000" required></label>
+        <label>Destino (sua conta v7, ou uma Conta Merkle vq…)<input id="destination" spellcheck="false"></label>
+        <p class="preview" id="preview">—</p>
+        <button id="convert-button" class="primary" type="submit" disabled>Assinar e queimar na saída KNTC</button></form>
+      <p id="convert-result" class="muted" role="status" aria-live="polite">A conversão libera depois que a rede abrir.</p>
+    </section>
+    <section class="panel"><h2>Converter de outra carteira</h2>
+      <p class="muted">Inclua esta saída OP_RETURN com o valor a converter (ela credita a sua conta acima). Nós com configuração padrão só aceitam enviar com o limite de queima liberado, por exemplo <code>sendrawtransaction &lt;hex&gt; 0 &lt;valor&gt;</code> no Bitcoin Core.</p>
+      <code class="copy" id="external-script">—</code>
+      <form id="follow"><label>Depois de enviar, cole o txid para a rede acompanhar<input id="txid" spellcheck="false" placeholder="txid de 64 caracteres"></label><button class="quiet" type="submit">Acompanhar</button></form>
+      <p id="follow-result" class="muted" role="status"></p>
+    </section>
+  </div>
+  <section class="panel"><div class="title-row"><h2>Conversões</h2><button id="refresh" class="quiet">Atualizar agora</button></div><div id="conversions"><p class="muted">Nenhuma conversão ainda.</p></div></section>
+  <section class="panel"><h2>Lotes de KoBTC na rede</h2><div id="lots"><p class="muted">Nenhum lote ainda.</p></div></section>
+  <section class="panel"><div class="title-row"><h2>Validadores VLOCK7SIN</h2><span class="badge">quórum 3 de 4</span></div><div id="validators" class="validator-grid"></div><div class="root"><span>Raiz do estado</span><code id="root">—</code></div></section>
+  <section class="panel"><h2>Registro</h2><div class="log" id="log"></div></section>
+  <footer id="footer">Konaet · KoBTC na signet · os dados ficam na pasta .konaet-kobtc-signet e voltam ao reabrir.</footer>
+</main></body></html>
