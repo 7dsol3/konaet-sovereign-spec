@@ -1,3 +1,15 @@
+KONAET 1.18.0 / Preço do SND pela janela, assinaturas medidas e autorização de operador
+
+- **Taxa por janela nas ferramentas:** `GET /bitcoin` mostra a taxa e, na janela, os sats
+  queimados e o preço descoberto (`rate.satsPerSnd`). O serviço de cabeçalhos manda o
+  `KONAET_BTC_CLAIM_V1` de cada lote quando a janela fecha. Teste com quatro operadores: duas
+  conversões de 300.000 e 100.000 sats recebem 3/4 e 1/4 da reserva.
+- **Tabela de assinaturas** medida no Node.js 24 (`ASSINATURA-HIBRIDA.md`).
+- **`AUTORIZACAO-OPERADOR.md`:** modelo de licença para operador de validador (BUSL).
+- `CONVERSAO-BTC.md`: o perfil aceita mainnet e signet.
+- Ações do GitHub atualizadas pelos SHAs propostos: checkout, setup-node, upload-artifact,
+  download-artifact e setup-dotnet.
+
 KONAET 1.17.0 / Operadores independentes na v10 e pacote de auditoria
 
 - **Gênese v10 para operadores independentes** (`chain/scripts/buildIndependentGenesis.js`):

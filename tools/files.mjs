@@ -138,6 +138,7 @@ export const ALLOWED_FILES = Object.freeze([
   "REGRAS-DE-CONTA.md",
   "KOBTC-SIGNET.md",
   "OPERADORES-V10.md",
+  "AUTORIZACAO-OPERADOR.md",
   "tests/recovery-and-capacity.test.cjs",
   "tools/publication-checks.mjs",
   "GATEWAY.md",

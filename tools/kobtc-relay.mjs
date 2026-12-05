@@ -1,8 +1,8 @@
 // Serviço de cabeçalhos para operadores independentes da v10.
 //
 // Roda ao lado do validador de um operador e fala só com ele, pelo /submit com o token do
-// operador. Lê o Bitcoin (signet), envia os cabeçalhos, a abertura e as conversões que alguém
-// pediu para acompanhar. Não guarda carteira nem BTC: quem converte usa a própria carteira.
+// operador. Lê o Bitcoin, envia os cabeçalhos, a abertura e as conversões que alguém pediu para
+// acompanhar. Na taxa por janela, também paga cada lote quando a janela fecha. Não guarda carteira nem BTC: quem converte usa a própria carteira.
 //
 //   node tools/kobtc-relay.mjs identidade <pasta>          cria a conta do serviço (fica na pasta)
 //   node tools/kobtc-relay.mjs carimbo <relay.json>        mostra o que gravar no Bitcoin para abrir a rede
@@ -181,12 +181,28 @@ export function createRelay({ validator, source, identity, hybrid, state = { ope
     }
   }
 
+  /** Taxa por janela: quando a janela fecha, cada lote recebe a parte dele da reserva (ato CLAIM). */
+  async function processClaims() {
+    const st = await validator.bitcoin();
+    if (st.rate?.model !== 'window' || !st.rate.claimable) return 0;
+    let paid = 0;
+    for (const lot of st.lots.filter((row) => !row.claimed)) {
+      try {
+        await submitBtc(KINDS.CLAIM, { outpoint: lot.outpoint, destination: lot.destination });
+        paid += 1;
+        log(`lote ${lot.outpoint} recebeu a parte da reserva`);
+      } catch (error) { log(`resgate de ${lot.outpoint} recusado: ${error.code ?? error.message}`); }
+    }
+    return paid;
+  }
+
   async function tick() {
     genesis ??= await validator.genesis();
     if (!genesis.conversion) fail('BTC_CONVERSION_NOT_ACTIVE');
     const tip = await syncHeaders();
     await processOpening();
     await processConversions();
+    await processClaims();
     save(state);
     return { tip };
   }
