@@ -243,7 +243,7 @@ function verifyKoAccountProof(proof, expectedRoot) {
 function applyBtcEvent(conversion, event, reserveBalance) {
   const { payload } = event;
   if (event.kind === BTC_KINDS.HEADERS) return conversion.applyHeaders(payload.headers);
-  if (event.kind === BTC_KINDS.OPEN) return conversion.applyOpen(payload.ots);
+  if (event.kind === BTC_KINDS.OPEN) return conversion.applyOpen(payload.ots, event.senderAddress);
   const result = event.kind === BTC_KINDS.CONVERT
     ? conversion.applyConvert({ tx: payload.tx, blockHash: payload.blockHash, branch: payload.branch, index: payload.index }, reserveBalance)
     : conversion.applyClaim(payload.outpoint, reserveBalance);

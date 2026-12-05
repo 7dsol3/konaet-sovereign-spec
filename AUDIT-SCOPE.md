@@ -7,8 +7,9 @@ abrir a conversão ao público. Cobre os componentes, como reproduzir, as propri
 valer, o modelo de ameaça e os limites já declarados. A integridade de cada arquivo está em
 [publication-manifest.json](publication-manifest.json).
 
-A conversão hoje roda só com BTC de teste (signet). Ela fica fechada na mainnet até esta
-auditoria e o parecer jurídico.
+A conversão hoje roda só com BTC de teste (signet). Desde a 1.21 as ferramentas de produção
+estão prontas ([PRODUCAO.md](PRODUCAO.md)), mas a abertura na mainnet exige o relatório desta
+auditoria e o parecer jurídico na lista de produção, e só a conta de abertura do fundador abre.
 
 ## Componentes em escopo
 
@@ -79,7 +80,7 @@ npm run verify
 
 ## Fora de escopo nesta edição
 
-- Abertura pública da conversão na mainnet.
+- A abertura pública em si (decisão do fundador, depois desta auditoria).
 - Custódia de chaves no computador do usuário.
 - Serviços hospedados de terceiros (mempool.space, torneiras da signet).
 - Questões jurídicas e regulatórias.

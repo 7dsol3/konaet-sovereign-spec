@@ -66,7 +66,13 @@ function atomic(value, label, min = 1n) {
 
 /** Normaliza os parâmetros da conversão fixados na gênese v10. */
 function normalizeParams(input) {
-  exact(input, ['schema', 'bitcoinNetwork', 'checkpoint', 'relayWindow', 'confirmations', 'minimumSats', 'reserveAtomic', 'rate', 'genesisAccountsRoot'], 'conversion');
+  // `opener` é opcional: quando a gênese nomeia a conta que abre, só ela envia a abertura.
+  // Sem ele, os parâmetros (e o paramsHash) ficam iguais aos das gêneses anteriores.
+  exact(input, ['schema', 'bitcoinNetwork', 'checkpoint', 'relayWindow', 'confirmations', 'minimumSats', 'reserveAtomic', 'rate', 'genesisAccountsRoot',
+    ...(input && Object.hasOwn(input, 'opener') ? ['opener'] : [])], 'conversion');
+  if (input.opener !== undefined && (typeof input.opener !== 'string' || !/^v7[a-z2-7]{32}$/.test(input.opener))) {
+    fail('CONVERSION_PARAMS_INVALID', 'opener must be a v7 address');
+  }
   if (input.schema !== SCHEMA) fail('CONVERSION_PARAMS_INVALID', `schema must be ${SCHEMA}`);
   spv.NETWORKS[input.bitcoinNetwork] ?? fail('CONVERSION_PARAMS_INVALID', 'bitcoinNetwork must be mainnet, signet or regtest');
   const checkpoint = exact(input.checkpoint, ['height', 'header', 'periodStartTime', 'previousTimes'], 'checkpoint');
@@ -98,6 +104,7 @@ function normalizeParams(input) {
     reserveAtomic: atomic(input.reserveAtomic, 'reserveAtomic'),
     rate: normalizedRate,
     genesisAccountsRoot: input.genesisAccountsRoot,
+    ...(input.opener !== undefined ? { opener: input.opener } : {}),
   };
   // O bloco de partida precisa ser um cabeçalho válido da rede escolhida.
   spv.BitcoinRelay.fromCheckpoint({ network: params.bitcoinNetwork, window: params.relayWindow, checkpoint: params.checkpoint });
@@ -271,9 +278,13 @@ class ConversionRegistry {
     return Object.freeze({ registry: this.#with({ relay: this.#relay.addHeaders(headers) }), credits: Object.freeze([]) });
   }
 
-  /** Abre a rede com a prova .ots do arquivo de abertura confirmada num bloco do observador. */
-  applyOpen(otsHex) {
+  /**
+   * Abre a rede com a prova .ots do arquivo de abertura confirmada num bloco do observador.
+   * Se a gênese nomeia `opener`, só essa conta pode enviar a abertura.
+   */
+  applyOpen(otsHex, sender) {
     if (this.opened) fail('ALREADY_OPEN', 'the network is already open');
+    if (this.#params.opener !== undefined && sender !== this.#params.opener) fail('OPENER_REQUIRED', 'only the opener named in the genesis opens the network');
     if (typeof otsHex !== 'string' || !/^([0-9a-f]{2})+$/.test(otsHex)) fail('OPENING_PROOF_INVALID', 'opening proof must be hex');
     if (otsHex.length / 2 > ots.MAX_PROOF_BYTES) fail('PROOF_TOO_LARGE', 'opening proof is too large');
     let proof;

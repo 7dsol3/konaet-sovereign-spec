@@ -70,7 +70,7 @@ function statusView(data) {
   const result = { schema: 'konaet.gateway-status.v1', validatorId: data.validatorId, genesisId: data.genesisId,
     networkId: data.networkId, protocolVersion: data.protocolVersion, sequence: data.sequence, root: data.root,
     accountCount: data.accountCount, connectedValidators: data.peers.length + 1,
-    administrativeIndependenceVerified: false, monetaryValue: false };
+    administrativeIndependenceVerified: false, monetaryValue: data.monetaryValue === true };
   if (data.contractRuntime) {
     const runtime = data.contractRuntime;
     check(runtime.profile === 'KONAET_KO_PROGRAM_V1' && runtime.enforced === true && integer(runtime.contracts, 0, 128)
@@ -118,7 +118,7 @@ function bitcoinView(data) {
   check(rate.model === 'fixed' ? DECIMAL.test(rate.sndAtomicPerBtc) : DECIMAL.test(rate.windowSats) && /^[0-9]{1,30}\.[0-9]{8}$/.test(rate.satsPerSnd), 'UPSTREAM_INVALID_RESPONSE');
   return { schema: 'konaet.gateway-bitcoin.v1', sequence: data.sequence, root: data.root, opened: data.opened,
     bitcoin: { network: data.bitcoin.network, best: { height: data.bitcoin.best.height, hash: data.bitcoin.best.hash } },
-    networkTag: data.networkTag, paramsHash: data.paramsHash, reserveAtomic: data.reserveAtomic, rate, lots, monetaryValue: false };
+    networkTag: data.networkTag, paramsHash: data.paramsHash, reserveAtomic: data.reserveAtomic, rate, lots, monetaryValue: data.bitcoin.network === 'mainnet' };
 }
 /** Envelope v10: evento assinado + autorização híbrida; confere o formato antes de gastar o operador. */
 function envelopeEvent(bytes) {

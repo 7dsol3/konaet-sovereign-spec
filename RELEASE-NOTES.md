@@ -1,3 +1,21 @@
+KONAET 1.21.0 / Produção na mainnet
+
+- **Escopo de produção** (`PRODUCAO.md`): `buildIndependentGenesis` aceita `konaet-production`
+  só com a mainnet, `confirmations` ≥ 6, `minimumSats` ≥ 10000, `opener` e formato v10. O nome
+  da rede é `Konaet`. O escopo de teste continua recusando a mainnet.
+- **Validador:** aceita os dois escopos e recusa misturar escopo e rede (`SCOPE_GENESIS_MISMATCH`).
+  O status mostra o escopo e `monetaryValue: true` na produção; o gateway repassa.
+- **`opener` na conversão (consenso):** campo opcional da v10. Com ele, só essa conta envia a
+  abertura (`OPENER_REQUIRED`). Sem ele, os parâmetros e o `paramsHash` das gêneses anteriores
+  não mudam.
+- **Relay:** comando `producao`; `carimbo` e `abrir` exigem a lista de produção na mainnet
+  (`PRODUCTION_CHECKLIST_REQUIRED`) e a conta `opener` (`OPENER_MISMATCH`). Fonte padrão pela
+  rede da gênese; fonte de outra rede é recusada. `ponto-de-partida [altura] [mainnet|signet]`.
+- `createOperatorIdentity` aceita o escopo como terceiro argumento.
+- Testes: `tests/producao.test.mjs` (rede de produção com 22 cabeçalhos reais da mainnet, linha
+  de comando do carimbo, abertura só pelo `opener` com quatro operadores e mTLS, lista e fonte)
+  e o teste do `opener` no ledger.
+
 KONAET 1.20.0 / Validadores pós-quânticos na v10
 
 - **Validadores híbridos:** a gênese v10 aceita `consensusSignatureProfile`

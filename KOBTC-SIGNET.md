@@ -90,5 +90,5 @@ conferidas em mempool.space/signet.
   transações. Isso só afeta a carteira, não o consenso: os validadores conferem cada prova
   pelos cabeçalhos.
 - A carteira recusa qualquer rede que não seja signet ou regtest.
-- A conversão na mainnet continua fechada ao público até a revisão externa e a orientação
-  jurídica.
+- A conversão na mainnet abre ao público só pelo [roteiro de produção](PRODUCAO.md), com a
+  revisão externa e a orientação jurídica registradas na lista de produção.

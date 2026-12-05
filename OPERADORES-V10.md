@@ -1,9 +1,10 @@
 # Rede v10 com operadores independentes
 
 Este guia põe a conversão BTC → KoBTC → SND para rodar com **quatro operadores diferentes**,
-cada um na própria máquina, com a própria chave e o próprio certificado. É a rede de teste
-(signet, sem valor). A conversão com BTC de verdade continua fechada até a revisão externa e o
-parecer jurídico. O gerador de gênese recusa a mainnet (`TEST_BITCOIN_NETWORK_ONLY`).
+cada um na própria máquina, com a própria chave e o próprio certificado. Este guia é a rede de
+teste (signet, sem valor): com o escopo de teste, o gerador de gênese recusa a mainnet
+(`TEST_BITCOIN_NETWORK_ONLY`). A produção na mainnet segue o mesmo caminho, com escopo e regras
+próprios, em [PRODUCAO.md](PRODUCAO.md).
 
 | Papel | Quem | O que guarda |
 | --- | --- | --- |
@@ -137,6 +138,7 @@ node tools/kobtc-relay.mjs abrir ~/konaet-relay/relay.json <txid>
 ```
 
 Com as confirmações da gênese, o serviço manda a prova e os quatro validadores abrem a rede.
+Se a gênese tiver `opener`, só o relay com essa conta envia a abertura.
 
 ## 6. Converter
 
@@ -154,7 +156,7 @@ node tools/kobtc-relay.mjs converter ~/konaet-relay/relay.json <txid>
 `tests/operator-v10-network.test.mjs` sobe quatro validadores independentes, com pastas, chaves e
 certificados próprios e mTLS de verdade, sobre uma cadeia Bitcoin regtest. Nele:
 
-- **Gênese:** o mesmo roster dá a mesma gênese, e um roster com a mainnet é recusado.
+- **Gênese:** o mesmo roster dá a mesma gênese, e um roster de teste com a mainnet é recusado.
 - **Token:** o token de outro operador é recusado no `/submit`.
 - **Cabeçalhos e abertura:** os cabeçalhos chegam iguais aos quatro. A rede só abre com 2 confirmações.
 - **Conversão:** 250.000 sats viram KoBTC e 2.500 SND nos quatro validadores. Uma transação sem `KNTC` é recusada. A mesma conversão enviada de novo é recusada na entrada.
