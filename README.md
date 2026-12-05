@@ -15,7 +15,7 @@
 proposta no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.19.0 · .ko Studio · Gênese v10**
+**Native Chain · Console 1.20.0 · .ko Studio · Gênese v10**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -35,6 +35,14 @@ e um console que inicia quatro processos validadores no seu computador.
 [Releases](https://github.com/7dsol3/konaet-sovereign-spec/releases)
 
 ![Mapa de alto nível: regras .ko, validação, VLOCK7SIN e estado; Money DNA e ativos com identidades próprias.](assets/konaet-architecture.svg)
+
+## Edição 1.20: validadores pós-quânticos
+
+- **[Validadores híbridos na v10](ASSINATURA-HIBRIDA.md#validadores-híbridos):** cada voto de
+  fechamento leva Ed25519 + ML-DSA-65, e o certificado precisa de 3 dos 4. Com isso, contas,
+  transações e fechamentos da rede inteira ficam com assinatura pós-quântica.
+- O gerador de gênese dos operadores exige validadores híbridos na v10, e o KoBTC cria redes
+  novas assim. Testado com quatro operadores independentes, conferindo os certificados no WAL.
 
 ## Edição 1.19: carteira v10
 
@@ -90,7 +98,7 @@ e um console que inicia quatro processos validadores no seu computador.
   mesmos bytes, presas à rede, à conta e ao nonce.
 - **Conta presa à sua chave pós-quântica:** o estado guarda a identidade híbrida
   da primeira transação de cada conta. Uma Ed25519 roubada com outra ML-DSA-65
-  é recusada. Os validadores ainda assinam os fechamentos só com Ed25519.
+  é recusada. Desde a 1.20, os validadores também fecham com Ed25519 + ML-DSA-65.
 
 ## Edição 1.13: conversão BTC → KoBTC → SND
 

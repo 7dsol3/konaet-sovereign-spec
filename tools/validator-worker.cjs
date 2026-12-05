@@ -1,9 +1,11 @@
 'use strict';
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const path = require('node:path');
 const { crypto: vcrypto } = require('../chain/vlock7sin-js/src');
 const { SovereignNode } = require('../chain/network/sovereign');
 const { conversionStatus } = require('../chain/network/sovereign/conversionStatus');
+const { HybridIdentity } = require('../chain/vlock7sin-js/src/hybridCrypto');
 const { verifyContractReceipt } = require('./verify-contract-receipt.cjs');
 let node;
 let stopping = false;
@@ -23,7 +25,15 @@ process.on('message', async message => {
       const seed = Buffer.from(fs.readFileSync(path.join(directory, `validator-${index}.seed`), 'utf8').trim(), 'hex');
       let identity;
       try { identity = vcrypto.IdentityKeypair.fromSeed(seed); } finally { seed.fill(0); }
-      node = new SovereignNode({ genesis: JSON.parse(fs.readFileSync(path.join(directory, 'genesis.json'), 'utf8')),
+      const genesis = JSON.parse(fs.readFileSync(path.join(directory, 'genesis.json'), 'utf8'));
+      // Gênese com validadores híbridos: a chave ML-DSA-65 do validador fica ao lado da seed.
+      let consensusIdentity;
+      if (genesis.consensusSignatureProfile === 'ED25519_AND_ML_DSA_65_V1') {
+        const keys = JSON.parse(fs.readFileSync(path.join(directory, `validator-${index}.pq.json`), 'utf8'));
+        const key = (hex) => crypto.createPrivateKey({ key: Buffer.from(hex, 'hex'), format: 'der', type: 'pkcs8' });
+        consensusIdentity = new HybridIdentity({ ed25519PrivateKey: identity.privateKeyObject(), mlDsa65PrivateKey: key(keys.mlDsa65), mlKem768PrivateKey: key(keys.mlKem768) });
+      }
+      node = new SovereignNode({ genesis, consensusIdentity,
         validatorId: `validator-${index}`, identity, dataDir: path.join(directory, `wal-${index}`),
         automaticConsensus: true, proposalDelayMs: 80, roundTimeoutMs: 1200 });
       node.on('protocolError', () => {});

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { crypto: vcrypto, UNIT } = require('../chain/vlock7sin-js/src');
-const { createGenesis, validateGenesis, CONVERSION_FORMAT, RESERVE_ADDRESS } = require('../chain/network/sovereign');
+const { createGenesis, validateGenesis, CONVERSION_FORMAT, RESERVE_ADDRESS, HYBRID_PROFILE } = require('../chain/network/sovereign');
 const conv = require('../chain/vlock7sin-js/src/btcConversion');
 const spv = require('../chain/vlock7sin-js/src/bitcoinSpv');
 const { createBtcEvent, KINDS } = require('../chain/vlock7sin-js/src/btcEvent');
@@ -126,7 +126,10 @@ export async function startKobtc({
         createdAt: new Date().toISOString(), threshold: 3,
         nativePolicy: compileKoPolicy(fs.readFileSync(path.join(root, 'chain/contracts-ko/SindraRuntime.ko'), 'utf8')),
         deploymentPolicy: { schema: 'konaet.contract-deployment-policy.v1', deployers: [{ address: ids.fundador.address(), maxContracts: 1 }] },
-        validators: [0, 1, 2, 3].map((i) => ({ id: `validator-${i}`, publicKey: ids[`validator-${i}`].publicBytes() })),
+        // Validadores híbridos: cada fechamento sai com Ed25519 + ML-DSA-65 de cada um.
+        consensusSignatureProfile: HYBRID_PROFILE,
+        validators: [0, 1, 2, 3].map((i) => ({ id: `validator-${i}`, publicKey: ids[`validator-${i}`].publicBytes(),
+          publicIdentity: hybridFor(dir, `validator-${i}`, ids[`validator-${i}`]).publicIdentity() })),
         allocations: [{ address: ids.fundador.address(), amountAtomic: UNIT.initialSupplyAtomic - reserve }, { address: RESERVE_ADDRESS, amountAtomic: reserve }],
         parameters: { maxActs: 64, maxBytes: 262144, stateSyncChunk: 4, messageRateLimit: 512 },
         foundation: JSON.parse(fs.readFileSync(path.join(root, 'chain/network/sovereign/genesis-0.json'), 'utf8')),
