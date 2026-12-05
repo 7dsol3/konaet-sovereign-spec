@@ -90,15 +90,17 @@ serviços e do proxy precisam ocorrer no host que receberá a instalação.
 |---|---|
 | `GET /api/status` | Gênese, rede, sequência, raiz, contagem de contas, conexões e runtime `.ko` |
 | `GET /api/genesis` | Gênese pública revalidada pelo gateway |
-| `GET /api/account/v7...` | Saldo atômico, nonce, sequência e raiz da conta indicada |
+| `GET /api/account/v7...` ou `vq...` | Saldo atômico, nonce (nulo na Conta Merkle), KoBTC na v10, sequência e raiz da conta indicada |
+| `GET /api/bitcoin` | Na v10: Bitcoin guardado, abertura, taxa (na janela, o preço descoberto em sats por SND), reserva e lotes de KoBTC |
 | `GET /api/contract/HASH64` | Artefato e estado do contrato, ambos revalidados; sequência e raiz global |
 | `GET /health/ready` | Prontidão local observada, com HTTP 200 ou 503 |
-| `POST /api/transactions` | Admissão de um evento canônico já assinado, quando explicitamente habilitada |
+| `POST /api/transactions` | Admissão de um evento canônico já assinado, quando explicitamente habilitada. Na v10, um envelope JSON com a autorização híbrida |
 
 Os endereços de conta devem usar o formato completo `v7` seguido de 32
-caracteres base32 minúsculos. O identificador do contrato tem 64 caracteres
+caracteres base32 minúsculos, ou `vq` seguido de 52 (Conta Merkle, na v10). O identificador do contrato tem 64 caracteres
 hexadecimais minúsculos. Não há endpoint de carteira, assinatura, faucet,
-proxy arbitrário ou histórico de fechamentos neste gateway. Consultas não
+proxy arbitrário ou histórico de fechamentos neste gateway. A [carteira](CARTEIRA.md) roda
+no computador de quem envia e usa estas rotas. Consultas não
 expõem caminhos de WAL, journals, endereços privados de transporte ou o token.
 
 O cliente deve conferir o `genesisId` contra a identidade da rede obtida de
@@ -120,6 +122,11 @@ suas regras anteriores; o gateway não as converte para v8. Antes de configurar
 `true`, instale autenticação e controles de ingresso. Para novos operadores,
 use o [perfil v8 de implantação autorizada](RECOVERY.md).
 Uma assinatura válida, sozinha, não é autorização para consumir toda a rede.
+
+Na v10, o envio é `Content-Type: application/json`, até 256 KiB, com `eventBase64`,
+`authorization` e `publicIdentity` (e `coAuthorizations` quando o portão pede). O gateway
+confere o formato e a assinatura Ed25519 do evento antes de repassar ao validador, que
+confere a parte ML-DSA-65.
 
 Com o ingresso autorizado e `allowSubmissions: true`, envie os bytes
 canônicos de `TransferEvent` ou `ContractEvent` Ed25519 dos perfis v7/v8:

@@ -1,3 +1,14 @@
+KONAET 1.19.0 / Carteira v10 e gateway com assinatura híbrida
+
+- **Carteira** (`tools/carteira.mjs`, `npm run carteira`, `CARTEIRA.md`): conta criada no
+  computador do usuário, chaves cifradas com senha (scrypt N=2^17 + AES-256-GCM), bloqueio
+  automático, envio de SND para `v7…` (transferência) e `vq…` (depósito em Conta Merkle) com a
+  autorização híbrida, saldo de SND e KoBTC, saída `KNTC` da própria conta e histórico.
+- **Gateway** (`tools/operator-gateway.mjs`): envelope JSON v10 até 256 KiB, conferido antes de
+  repassar; contas `vq…`; `GET /api/bitcoin` com campos limitados.
+- Teste de ponta a ponta com quatro operadores independentes e o gateway
+  (`tests/carteira.test.mjs`); montagem dos operadores compartilhada em `tests/operators-v10.mjs`.
+
 KONAET 1.18.0 / Preço do SND pela janela, assinaturas medidas e autorização de operador
 
 - **Taxa por janela nas ferramentas:** `GET /bitcoin` mostra a taxa e, na janela, os sats

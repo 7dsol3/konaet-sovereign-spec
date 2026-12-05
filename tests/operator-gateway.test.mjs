@@ -110,7 +110,10 @@ test('transactions require explicit activation, canonical signed bytes and never
   for (const body of [Buffer.from('bad'), Buffer.alloc(65537)]) {
     const response = await fetch(app.url + '/api/transactions', { method: 'POST', headers, body }); assert.ok([400, 413].includes(response.status));
   }
-  const jsonBody = await fetch(app.url + '/api/transactions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); assert.equal(jsonBody.status, 415);
+  // JSON é o envelope híbrido da v10: um envelope vazio é transação inválida; outro tipo continua recusado.
+  const jsonBody = await fetch(app.url + '/api/transactions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); assert.equal(jsonBody.status, 400);
+  assert.equal((await jsonBody.json()).code, 'INVALID_SIGNED_TRANSACTION');
+  const textBody = await fetch(app.url + '/api/transactions', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'x' }); assert.equal(textBody.status, 415);
   assert.equal(forwarded.length, 0);
   const accepted = await fetch(app.url + '/api/transactions', { method: 'POST', headers, body: f.event.canonicalBytes() });
   assert.equal(accepted.status, 202); assert.deepEqual(await accepted.json(), { accepted: true, finalized: false, transactionId: digest });

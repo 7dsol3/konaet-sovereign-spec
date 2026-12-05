@@ -15,7 +15,7 @@
 proposta no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.18.0 · .ko Studio · Gênese v10**
+**Native Chain · Console 1.19.0 · .ko Studio · Gênese v10**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -35,6 +35,14 @@ e um console que inicia quatro processos validadores no seu computador.
 [Releases](https://github.com/7dsol3/konaet-sovereign-spec/releases)
 
 ![Mapa de alto nível: regras .ko, validação, VLOCK7SIN e estado; Money DNA e ativos com identidades próprias.](assets/konaet-architecture.svg)
+
+## Edição 1.19: carteira v10
+
+- **[Carteira Konaet](CARTEIRA.md)** (`npm run carteira`): cria a conta com assinatura híbrida
+  (Ed25519 + ML-DSA-65), guarda as chaves cifradas com a sua senha (scrypt + AES-256-GCM), mostra
+  SND e KoBTC e envia para contas `v7…` e Contas Merkle `vq…` pelo gateway de um operador.
+- **Gateway na v10:** aceita o envelope com a autorização híbrida, contas `vq…` e `GET /api/bitcoin`.
+- Testada com quatro operadores independentes, mTLS e o gateway na frente.
 
 ## Edição 1.18: preço do SND pela janela e assinaturas medidas
 
