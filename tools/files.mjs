@@ -136,6 +136,7 @@ export const ALLOWED_FILES = Object.freeze([
   "CONVERSAO-BTC.md",
   "ASSINATURA-HIBRIDA.md",
   "REGRAS-DE-CONTA.md",
+  "KOBTC-SIGNET.md",
   "tests/recovery-and-capacity.test.cjs",
   "tools/publication-checks.mjs",
   "GATEWAY.md",
@@ -205,6 +206,12 @@ export const ALLOWED_FILES = Object.freeze([
   "assets/kact.svg",
   "tools/ko.mjs",
   "tools/conversao.mjs",
+  "tools/kobtc-signet.mjs",
+  "tools/kobtc/bitcoin.cjs",
+  "tools/kobtc/pagina/index.html",
+  "tools/kobtc/pagina/app.js",
+  "tools/kobtc/pagina/style.css",
+  "tests/kobtc-signet.test.mjs",
   "tests/ko-cli.test.mjs",
   "examples/ko-transfer-context.json",
   "chain/vlock7sin-js/tests/optimizer.test.js",
@@ -228,6 +235,8 @@ export const ALLOWED_FILES = Object.freeze([
   "chain/vlock7sin-js/tests/helpers/konaetV10.js",
   "chain/vlock7sin-js/tests/helpers/bitcoinRegtest.js",
   "chain/vlock7sin-js/tests/fixtures/bitcoin-mainnet.json",
+  "chain/vlock7sin-js/tests/fixtures/bitcoin-signet.json",
+  "chain/vlock7sin-js/tests/btc-signet.test.js",
   ".gitattributes",
   ".github/workflows/check.yml",
   ".gitignore",
@@ -392,7 +401,7 @@ export function inventory(root = ROOT) {
   const files = [];
   function walk(directory) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      if (['.git', 'node_modules', '.konaet-demo', '.konaet-console-v7', '.packaging', 'dist', 'bin', 'obj', '.dependencies', 'artifacts'].includes(entry.name)) continue;
+      if (['.git', 'node_modules', '.konaet-demo', '.konaet-console-v7', '.konaet-kobtc-signet', '.packaging', 'dist', 'bin', 'obj', '.dependencies', 'artifacts'].includes(entry.name)) continue;
       const absolute = path.join(directory, entry.name);
       if (entry.isSymbolicLink()) throw new Error('PUBLICATION_SYMLINK_FORBIDDEN');
       if (entry.isDirectory()) { walk(absolute); continue; }

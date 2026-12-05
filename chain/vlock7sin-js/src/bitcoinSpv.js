@@ -36,10 +36,16 @@ function hexBytes(hex, label, maxBytes) {
 
 const INTERVAL = 2016;
 const TIMESPAN = 14 * 24 * 60 * 60;
+const U256 = (1n << 256n) - 1n;
 
 const NETWORKS = Object.freeze({
   mainnet: Object.freeze({
     name: 'mainnet', powLimit: (1n << 224n) - 1n, retarget: true, minVersion: 4,
+  }),
+  // Rede de teste pública do Bitcoin (signet padrão): mesmas regras de cabeçalho da mainnet,
+  // com o limite de prova de trabalho da signet. As moedas não têm valor.
+  signet: Object.freeze({
+    name: 'signet', powLimit: 0x00000377aen << 216n, retarget: true, minVersion: 4,
   }),
   // Somente para testes: dificuldade mínima e sem ajuste, como o regtest do Bitcoin Core.
   regtest: Object.freeze({
@@ -49,7 +55,7 @@ const NETWORKS = Object.freeze({
 
 function network(name) {
   const profile = NETWORKS[name];
-  if (!profile) fail('BTC_UNKNOWN_NETWORK', 'Bitcoin network must be mainnet or regtest');
+  if (!profile) fail('BTC_UNKNOWN_NETWORK', 'Bitcoin network must be mainnet, signet or regtest');
   return profile;
 }
 
@@ -106,7 +112,8 @@ function expectedBits(profile, parent) {
   let actual = parent.time - parent.periodStartTime;
   if (actual < TIMESPAN / 4) actual = TIMESPAN / 4;
   if (actual > TIMESPAN * 4) actual = TIMESPAN * 4;
-  let target = (targetFromBits(parent.bits) * BigInt(actual)) / BigInt(TIMESPAN);
+  // O Bitcoin Core multiplica num inteiro de 256 bits: o excesso é descartado antes da divisão.
+  let target = ((targetFromBits(parent.bits) * BigInt(actual)) & U256) / BigInt(TIMESPAN);
   if (target > profile.powLimit) target = profile.powLimit;
   return bitsFromTarget(target);
 }

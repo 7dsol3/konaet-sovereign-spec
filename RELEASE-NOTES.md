@@ -1,3 +1,23 @@
+KONAET 1.16.0 / KoBTC rodando com BTC de teste na signet
+
+- **KoBTC na signet** (`KOBTC-SIGNET.md`, `tools/kobtc-signet.mjs`, `npm run kobtc`): quatro
+  validadores v10 no PC observam a signet, abrem a rede por um carimbo no Bitcoin e convertem
+  BTC de teste em KoBTC e SND, com página local, estado salvo e reinício pelo WAL.
+- **Perfil `signet` no observador Bitcoin** (`bitcoinSpv.js`): limite de prova de trabalho da
+  signet e o ajuste de dificuldade com a multiplicação de 256 bits do Bitcoin Core. Testado com
+  16 cabeçalhos reais e uma prova Merkle real (`btc-signet.test.js`).
+- **Carteira de teste P2WPKH e Taproot** (`tools/kobtc/bitcoin.cjs`): recusa a mainnet;
+  RIPEMD-160, bech32/bech32m, BIP143, Schnorr BIP340 e sighash BIP341 conferidos contra os
+  vetores oficiais; prova de abertura `.ots` montada a partir da transação do carimbo.
+- **Envio P2P aos nós da signet:** a API `sendrawtransaction` recusa queima de valor
+  (`maxburnamount`), e a rede P2P aceita.
+- **Primeira conversão real na signet:** carimbo de abertura no bloco 333779 e 100.000 sats
+  convertidos no bloco 333784 (tx `dc624796…`), creditados como KoBTC e 1.000 SND pelos 4
+  validadores (detalhes em `KOBTC-SIGNET.md`).
+- O validador ganhou os comandos `submit-btc` e `btc-status`.
+- Números da gênese de teste provisórios: 100 milhões de SND na reserva, 1 BTC de teste =
+  1.000.000 SND, 2 confirmações.
+
 KONAET 1.15.0 / Portão de legitimidade e Conta Merkle no consenso da v10
 
 - **Regras de conta no estado** (`REGRAS-DE-CONTA.md`,
