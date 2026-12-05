@@ -197,5 +197,5 @@ de ponta a ponta com BTC de teste em [KOBTC-SIGNET.md](KOBTC-SIGNET.md).
   não desfazem a conversão; por isso N deve ser conservador.
 - O perfil aceita `mainnet` e `signet`. A testnet4 não está no perfil; o `regtest` existe
   só para os testes.
-- Os validadores ainda assinam os certificados só com Ed25519 (ver
-  [ASSINATURA-HIBRIDA.md](ASSINATURA-HIBRIDA.md)).
+- Redes v10 criadas antes da 1.20 fecham com validadores só Ed25519. As novas fecham com
+  Ed25519 + ML-DSA-65 (ver [ASSINATURA-HIBRIDA.md](ASSINATURA-HIBRIDA.md#validadores-híbridos)).

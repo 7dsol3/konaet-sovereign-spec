@@ -6,6 +6,14 @@ Isso vale para transferências, contratos `.ko` e atos da conversão BTC →
 KoBTC → SND. E cada conta fica presa à identidade híbrida com que assinou pela
 primeira vez.
 
+## Validadores híbridos
+
+Na v10 criada a partir da 1.20, cada validador vota com a mesma política das contas:
+`ED25519_AND_ML_DSA_65_V1`. O certificado de cada fechamento junta os votos de pelo menos 3
+dos 4 validadores, e cada voto só vale com as duas assinaturas certas. O teste dos operadores
+independentes lê o WAL de um validador e confere todos os certificados. Uma ML-DSA-65
+adulterada, mesmo com a Ed25519 certa, é recusada.
+
 ## Tamanho das assinaturas
 
 Medido com a implementação do OpenSSL no Node.js 24, a mesma que a rede usa:
@@ -69,10 +77,11 @@ inclui a raiz das ligações.
 
 ## O que isso ainda não garante
 
-- **Validadores.** Os certificados de fechamento ainda são assinados só com
-  Ed25519 na v10. Um atacante capaz de forjar as chaves dos validadores ainda
-  ameaçaria a finalização. Assinatura híbrida dos validadores é um passo
-  seguinte.
+- **Validadores de redes v10 antigas.** Desde a 1.20, as redes v10 novas fecham com
+  validadores híbridos: cada voto leva Ed25519 (64 bytes) e ML-DSA-65 (3.309 bytes), e o
+  certificado precisa de 3 dos 4. O gerador de gênese dos operadores e o KoBTC já criam redes
+  assim. Uma gênese v10 criada antes, com validadores só Ed25519, continua valendo como foi
+  criada: a gênese não muda depois de nascer.
 - **Primeira transação.** A ligação é feita na primeira transação da conta. Ela
   protege enquanto essa primeira assinatura acontece com a Ed25519 ainda
   segura. Uma conta que nunca transacionou guarda a chave pública escondida

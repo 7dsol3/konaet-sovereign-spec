@@ -14,13 +14,16 @@ function buildConversion(roster) {
   assert.ok(roster.nativePolicy && roster.deploymentPolicy, 'V10_POLICIES_REQUIRED');
   assert.ok(roster.conversion && typeof roster.conversion === 'object', 'V10_CONVERSION_REQUIRED');
   assert.ok(['signet', 'regtest'].includes(roster.conversion.bitcoinNetwork), 'TEST_BITCOIN_NETWORK_ONLY');
-  assert.equal(roster.consensusSignatureProfile, undefined, 'V10_VALIDATORS_SIGN_WITH_ED25519');
+  // Os validadores da v10 fecham com Ed25519 + ML-DSA-65: a rede inteira fica pós-quântica.
+  assert.equal(roster.consensusSignatureProfile, HYBRID_PROFILE, 'V10_HYBRID_VALIDATORS_REQUIRED');
+  for (const row of roster.validators) assert.ok(row.publicIdentity && typeof row.publicIdentity === 'object', 'HYBRID_PUBLIC_IDENTITY_REQUIRED');
   assert.equal(roster.transportSignatureProfile, undefined, 'V10_TRANSPORT_PROFILE_UNSUPPORTED');
   const foundation = roster.foundation ?? JSON.parse(fs.readFileSync(path.join(__dirname, '../network/sovereign/genesis-0.json'), 'utf8'));
   return createGenesis({ chainName: 'Konaet private independent testnet no value', format: CONVERSION_FORMAT,
     networkId: roster.networkId, createdAt: roster.createdAt, threshold: 3,
+    consensusSignatureProfile: HYBRID_PROFILE,
     contractRuntime: roster.contractRuntime, nativePolicy: roster.nativePolicy, deploymentPolicy: roster.deploymentPolicy,
-    validators: roster.validators.map(row => ({ id: row.id, publicKey: row.publicKey })),
+    validators: roster.validators.map(row => ({ id: row.id, publicKey: row.publicKey, publicIdentity: row.publicIdentity })),
     allocations: roster.allocations, parameters: roster.parameters, foundation, conversion: roster.conversion });
 }
 

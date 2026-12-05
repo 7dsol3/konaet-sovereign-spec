@@ -1,6 +1,6 @@
 {
   "schema": "konaet.spec.publication-manifest.v1",
-  "edition": "1.19.0",
+  "edition": "1.20.0",
   "purpose": "Integrity inventory for executable nodes, console, runtime and documentation",
   "publicNetworkDeployed": false,
   "containsProductionKeys": false,
@@ -57,8 +57,8 @@
     },
     {
       "path": "ASSINATURA-HIBRIDA.md",
-      "bytes": 4660,
-      "sha256": "37918dd29ac3d9d767e33afffbc174e037c0aea47c9fcd5ab798d05560b685ef"
+      "bytes": 5265,
+      "sha256": "01c9e185c7df404942a3e3fb4af9802c05038f9fc56de6d52e270c88e8f42504"
     },
     {
       "path": "AUDIT-1.8.1.md",
@@ -67,8 +67,8 @@
     },
     {
       "path": "AUDIT-SCOPE.md",
-      "bytes": 8349,
-      "sha256": "8254cd78d4b2de1a2fabc0f172e3b43e3e7cad11fc6eca4afe0307a2c488a6fc"
+      "bytes": 8406,
+      "sha256": "b791ed7440ff0b2ea95817115d8489a09d7d33c0a13ecd3173c55fa811ec4770"
     },
     {
       "path": "AUTHORITY-GATE.md",
@@ -107,8 +107,8 @@
     },
     {
       "path": "CONVERSAO-BTC.md",
-      "bytes": 10178,
-      "sha256": "41449be883a8e4431d08821ce56990ed75559ce6a0186a35be99b62c8d1e74d5"
+      "bytes": 10247,
+      "sha256": "ca5bec9e99c4d3cbeb2ee89c31bdb2ef6cd7cb85cd0588d4f6dd39dba9f1478d"
     },
     {
       "path": "DEPLOYMENT.md",
@@ -197,8 +197,8 @@
     },
     {
       "path": "OPERADORES-V10.md",
-      "bytes": 7381,
-      "sha256": "5292db8000cf99ca18f0e71c62f6821a72baec018085ba96255e11999f220a98"
+      "bytes": 7779,
+      "sha256": "476b96c967679310d244b0b18d820482ac3303546267bb324abaefda35829b37"
     },
     {
       "path": "PROTOCOL.md",
@@ -207,8 +207,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 24252,
-      "sha256": "8995fe10b18de6ba034cbded3d99b32ce23d981fafed801db91eb4b502f8b73f"
+      "bytes": 24769,
+      "sha256": "ef79f4e34246ec3dddc846221599d12ac79981a9c39dfee6c611ae517438b599"
     },
     {
       "path": "RECOVERY.md",
@@ -217,13 +217,13 @@
     },
     {
       "path": "REGRAS-DE-CONTA.md",
-      "bytes": 5059,
-      "sha256": "3c92b2b32efb39d9a35dd35d040410f7e9fbab4a3ff4365104cf57b1a52d2863"
+      "bytes": 5109,
+      "sha256": "3bad927c8339714707ca84237d91dcdeeea3bee5d60ebb613304ae8dc73e7c80"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "bytes": 19188,
-      "sha256": "43e039d0307c1f606f816f010d1c45e603d320566052d13c648f7740c585581c"
+      "bytes": 19945,
+      "sha256": "50523916e4e3e857fcc9c18ee1cddcfad4c94ed269063ed70b8d996f8a99445f"
     },
     {
       "path": "REMOTE-VALIDATION.md",
@@ -233,7 +233,7 @@
     {
       "path": "SECURITY.md",
       "bytes": 4785,
-      "sha256": "a3589061c69be9c3415388d779a1512426aecbd7aeb22d0b8f8fc2ccd8a982df"
+      "sha256": "5335afd38e16dc785d86159bc7f84c75585b1f416b466d68a1f2f3df1aa338c4"
     },
     {
       "path": "SOCIAL-RECEIPTS.md",
@@ -497,8 +497,8 @@
     },
     {
       "path": "chain/network/sovereign/SovereignGenesis.js",
-      "bytes": 29685,
-      "sha256": "d672a6d95567b21426de1701c5e505d171e0d3ace13ce8b62dc6a156b2923824"
+      "bytes": 29803,
+      "sha256": "33ff627c70c0b02891215813f005b2ec1fb4d453bd5fe658a46d56d46d415d6e"
     },
     {
       "path": "chain/network/sovereign/SovereignNode.js",
@@ -533,12 +533,12 @@
     {
       "path": "chain/package.json",
       "bytes": 100,
-      "sha256": "30ffb5918e4cd45178af4dadfae94406c179f3e45bb8a3df0100e782f9faadcb"
+      "sha256": "e7f9bb0a6636696211d416bc9a278ef88b01893b1f15f26a6c02f1f342f05ec6"
     },
     {
       "path": "chain/scripts/buildIndependentGenesis.js",
-      "bytes": 5069,
-      "sha256": "db4d7cfe7e4c906dbcaf9083ca16881afe62644f7ec6738421dee194a2632e15"
+      "bytes": 5397,
+      "sha256": "49a157fbc930253a4bce04ed34065dab411adbe10ae4a1485a60fdeb46759ca1"
     },
     {
       "path": "chain/scripts/captureOperatorObservation.js",
@@ -923,7 +923,7 @@
     {
       "path": "docs/autoria.html",
       "bytes": 7767,
-      "sha256": "ed325f9e49e220218626f46ebe426aff2c24cb5f7d63c3b76674a4ecd18f73bc"
+      "sha256": "e59b55dd0d932746ac1602f6f3aedfc59b6b3350bc4011bbb420714d1bd3b0a9"
     },
     {
       "path": "docs/autoria.mjs",
@@ -1023,7 +1023,7 @@
     {
       "path": "docs/genese.html",
       "bytes": 6688,
-      "sha256": "1aac90815f46b9fd531260268ef16bfa9f1f80f36537c0064efe9648ec4ff00f"
+      "sha256": "66e9154729827f3d535ccd54c76faa63c9569e9007b566f4e578f84f7b7d1efe"
     },
     {
       "path": "docs/genese.mjs",
@@ -1033,7 +1033,7 @@
     {
       "path": "docs/index.html",
       "bytes": 6011,
-      "sha256": "a71785a1d7bad132b5c56e04f55005f7018e5422bb239f603a2eff402f123897"
+      "sha256": "f3e2f78ccfa9151ecde6c5e5629d5672eb909c88af624690244ffed4f931231c"
     },
     {
       "path": "docs/policy-runtime.mjs",
@@ -1058,7 +1058,7 @@
     {
       "path": "docs/regras.html",
       "bytes": 4416,
-      "sha256": "3fe16c5d66d9a49f3aeb9e12f8f405281f8464d9052b3dc2836e4892fd4066d0"
+      "sha256": "745f519bcdf4fab0c91b0021823eba956b162266452ebc02ea7e8030fbdd95c6"
     },
     {
       "path": "docs/regras.mjs",
@@ -1403,12 +1403,12 @@
     {
       "path": "package-lock.json",
       "bytes": 846,
-      "sha256": "1ab77dde79e423a841310109224896572b77a6844622aa4cc53c557329064360"
+      "sha256": "f3f18b2d12974c2b76dd8c957fc7ad5fd225db0a486ad8570f84474b6c9ba94f"
     },
     {
       "path": "package.json",
       "bytes": 925,
-      "sha256": "2790080616b9f59070f4585192dd9fa2875b2b7711f75bbc52d00f679464c233"
+      "sha256": "9f5de918c620aa794a16b0758a11dc94932f20c613a039b90d9bbf5af3f5e574"
     },
     {
       "path": "polyglot/DEPENDENCIES.md",
@@ -1687,13 +1687,13 @@
     },
     {
       "path": "tests/operator-v10-network.test.mjs",
-      "bytes": 7645,
-      "sha256": "63bd3589d04a2632840bacb19573c844f6cdd30f3d75c5f06e803917a147af8d"
+      "bytes": 9040,
+      "sha256": "226fc71ec7708395f0f8413db44c95364ea644c02282505a92364f8c1b07be28"
     },
     {
       "path": "tests/operators-v10.mjs",
-      "bytes": 8348,
-      "sha256": "e94cbb8ff145e0b5005c0db93e9331597eea20636bffacbce9556818f1ec3008"
+      "bytes": 8462,
+      "sha256": "78e7db7763513e179bf5809d3294132f267700668ade5df54299a21d220ab96a"
     },
     {
       "path": "tests/polyglot.test.mjs",
@@ -1792,8 +1792,8 @@
     },
     {
       "path": "tools/kobtc-signet.mjs",
-      "bytes": 28064,
-      "sha256": "0729f992e76b22a40fe7be2b48daa368a00d8bf4429b4e3c5d625aa292962e98"
+      "bytes": 28321,
+      "sha256": "4bc82bdf32db7d4bff74c3efed6d5c5fc373e54fb8f53dbab02c7b788a1304fa"
     },
     {
       "path": "tools/kobtc/bitcoin.cjs",
@@ -1892,8 +1892,8 @@
     },
     {
       "path": "tools/validator-worker.cjs",
-      "bytes": 4545,
-      "sha256": "03d2642be84b4fca76e4f5fd851a1a2905ace7d25bdfbbad9bb167b3f75ae70c"
+      "bytes": 5321,
+      "sha256": "2600f94b03fdbf4b17eae7bb76868af3917b41214cf999fecf8136170ac23bd6"
     },
     {
       "path": "tools/verify-contract-receipt.cjs",

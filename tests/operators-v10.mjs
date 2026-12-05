@@ -17,7 +17,8 @@ const require = createRequire(import.meta.url);
 const { crypto: vcrypto, UNIT } = require('../chain/vlock7sin-js/src');
 const { compileKoPolicy } = require('../chain/vlock7sin-js/src/koPolicy');
 const { AUTHORIZED_PROFILE } = require('../chain/vlock7sin-js/src/koConsensusProfile');
-const { CONVERSION_FORMAT, RESERVE_ADDRESS } = require('../chain/network/sovereign');
+const { CONVERSION_FORMAT, RESERVE_ADDRESS, HYBRID_PROFILE } = require('../chain/network/sovereign');
+const { generate: generateOperatorIdentity } = require('../chain/scripts/createOperatorIdentity');
 const conv = require('../chain/vlock7sin-js/src/btcConversion');
 const btc = require('../tools/kobtc/bitcoin.cjs');
 const { build } = require('../chain/scripts/buildIndependentGenesis');
@@ -48,12 +49,10 @@ export async function operators(t, rate) {
   };
   ssl(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=KonaetV10TestCA', '-keyout', 'ca.key', '-out', 'ca.pem', '-days', '1', '-addext', 'basicConstraints=critical,CA:TRUE']);
 
-  // Cada operador gera a própria chave na própria pasta e publica só a chave pública.
-  const identities = Array.from({ length: 4 }, (_, index) => {
+  // Cada operador gera a própria identidade híbrida na própria pasta e publica só a parte pública.
+  const publics = Array.from({ length: 4 }, (_, index) => {
     const directory = path.join(base, `validator-${index}`); fs.mkdirSync(directory);
-    const seed = crypto.randomBytes(32); const identity = vcrypto.IdentityKeypair.fromSeed(seed);
-    fs.writeFileSync(path.join(directory, 'own.seed'), seed.toString('hex')); seed.fill(0);
-    return identity;
+    return generateOperatorIdentity(directory, `validator-${index}`);
   });
   const founder = vcrypto.IdentityKeypair.generate();
   const destination = vcrypto.IdentityKeypair.generate().address();
@@ -64,14 +63,15 @@ export async function operators(t, rate) {
   const roster = { scope: 'private-testnet-no-value', format: CONVERSION_FORMAT, networkId: 77991234, createdAt: '2026-12-05T00:00:00.000Z',
     contractRuntime: AUTHORIZED_PROFILE, nativePolicy: compileKoPolicy(fs.readFileSync(path.join(ROOT, 'chain/contracts-ko/SindraRuntime.ko'), 'utf8')),
     deploymentPolicy: { schema: 'konaet.contract-deployment-policy.v1', deployers: [{ address: founder.address(), maxContracts: 1 }] },
-    validators: identities.map((identity, index) => ({ id: `validator-${index}`, administratorId: `operador-${index}`, publicKey: identity.publicBytes().toString('hex') })),
+    consensusSignatureProfile: HYBRID_PROFILE,
+    validators: publics.map((row, index) => ({ id: `validator-${index}`, administratorId: `operador-${index}`, publicKey: row.publicKey, publicIdentity: row.publicIdentity })),
     allocations: [{ address: founder.address(), amountAtomic: (UNIT.initialSupplyAtomic - reserve).toString() }, { address: RESERVE_ADDRESS, amountAtomic: reserve.toString() }],
     conversion };
   const genesis = build(roster);
 
   reservations = await reserveFixturePorts(8);
   const genesisBytes = Buffer.from(JSON.stringify(genesis)); const meshPorts = reservations.ports.slice(0, 4); const statusPorts = reservations.ports.slice(4);
-  const tokens = identities.map(() => crypto.randomBytes(32).toString('hex'));
+  const tokens = publics.map(() => crypto.randomBytes(32).toString('hex'));
   for (let index = 0; index < 4; index += 1) {
     const directory = path.join(base, `validator-${index}`);
     ssl(['req', '-newkey', 'rsa:2048', '-nodes', '-subj', `/CN=validator-${index}`, '-keyout', 'own.key', '-out', 'own.csr'], directory);
@@ -83,7 +83,7 @@ export async function operators(t, rate) {
     const config = { schema: 'konaet.independent-validator.config.v1', scope: 'private-testnet-no-value', mutualTlsRequired: true,
       validatorId: `validator-${index}`, host: '127.0.0.1', port: meshPorts[index], statusPort: statusPorts[index],
       genesisFile: 'genesis.json', genesisSha256: crypto.createHash('sha256').update(genesisBytes).digest('hex'),
-      seedFile: 'own.seed', caFile: 'ca.pem', certificateFile: 'own.pem', tlsKeyFile: 'own.key', submitTokenFile: 'submit.token', dataDirectory: 'data',
+      seedFile: `validator-${index}.seed`, consensusIdentityFile: `validator-${index}.consensus.secret.json`, caFile: 'ca.pem', certificateFile: 'own.pem', tlsKeyFile: 'own.key', submitTokenFile: 'submit.token', dataDirectory: 'data',
       peers: meshPorts.flatMap((peerPort, peer) => (peer === index ? [] : [{ validatorId: `validator-${peer}`, url: `wss://127.0.0.1:${peerPort}/` }])) };
     const file = path.join(directory, 'operator.json'); fs.writeFileSync(file, JSON.stringify(config)); configs.push({ file, ...config });
     await reservations.release(meshPorts[index]); await reservations.release(statusPorts[index]);

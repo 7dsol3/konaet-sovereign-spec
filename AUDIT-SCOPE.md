@@ -71,7 +71,7 @@ npm run verify
 
 ## Limites já declarados
 
-- **Assinatura dos validadores:** os validadores assinam os fechamentos só com Ed25519.
+- **Assinatura dos validadores:** redes v10 novas fecham com Ed25519 + ML-DSA-65 (3 de 4). Uma v10 criada antes da 1.20 continua só com Ed25519.
 - **Fonte dos cabeçalhos:** o observador confia na cadeia com mais trabalho a partir do bloco de partida. A disponibilidade depende de algum serviço de cabeçalhos enviar os blocos.
 - **Independência dos operadores:** fica declarada no roster, não verificada.
 - **Carteira da ferramenta da signet:** é uma carteira de teste com a chave no disco, e recusa a mainnet.

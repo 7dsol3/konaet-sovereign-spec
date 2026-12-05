@@ -84,7 +84,8 @@ política chega ao validador atrasado e ao nó reiniciado. A oferta total de
 
 ## Ainda fora
 
-- Os validadores assinam os fechamentos só com Ed25519.
+- Redes v10 criadas antes da 1.20 fecham com validadores só Ed25519; as novas, com
+  Ed25519 + ML-DSA-65.
 - A integridade do aparelho (o "I" do portão) não é verificável pela
   assinatura; a co-autorização num segundo aparelho cobre a chave roubada sem
   depender disso.

@@ -1,3 +1,15 @@
+KONAET 1.20.0 / Validadores pós-quânticos na v10
+
+- **Validadores híbridos:** a gênese v10 aceita `consensusSignatureProfile`
+  `ED25519_AND_ML_DSA_65_V1`. Cada voto de fechamento leva Ed25519 (64 bytes) + ML-DSA-65
+  (3.309 bytes), e o certificado junta 3 dos 4 validadores.
+- `buildIndependentGenesis` exige validadores híbridos na v10 (`V10_HYBRID_VALIDATORS_REQUIRED`);
+  o validador de operador usa o segredo de `createOperatorIdentity`.
+- O KoBTC cria redes novas com validadores híbridos; o validador local carrega a chave ML-DSA-65.
+  Redes v10 antigas, com validadores Ed25519, continuam como foram criadas.
+- O teste dos operadores independentes confere todos os certificados no WAL e recusa uma
+  ML-DSA-65 adulterada com a Ed25519 certa.
+
 KONAET 1.19.0 / Carteira v10 e gateway com assinatura híbrida
 
 - **Carteira** (`tools/carteira.mjs`, `npm run carteira`, `CARTEIRA.md`): conta criada no

@@ -25,8 +25,10 @@ npm ci --ignore-scripts
 mkdir -p ~/konaet-operador && node chain/scripts/createOperatorIdentity.js ~/konaet-operador validator-0
 ```
 
-Use o número do seu operador (`validator-0` a `validator-3`). Envie ao coordenador **só** o
-arquivo `validator-N.public.json`. A seed e os segredos ficam na sua pasta.
+Use o número do seu operador (`validator-0` a `validator-3`). O comando cria a seed Ed25519, o
+segredo ML-DSA-65 do validador (`validator-N.consensus.secret.json`) e a parte pública. Envie ao
+coordenador **só** o arquivo `validator-N.public.json`. A seed e os segredos ficam na sua pasta.
+No `operator-config.json`, aponte `seedFile` e `consensusIdentityFile` para esses arquivos.
 
 Gere também o certificado da malha (CN = `validator-N`, SAN = o IP privado ou da VPN), assinado
 pela CA combinada entre os operadores. O passo a passo está em
@@ -46,12 +48,13 @@ Monte o `roster.json` com as quatro chaves públicas, os números da gênese e o
 {
   "scope": "private-testnet-no-value",
   "format": "konaet-sovereign-genesis-v10-btc-conversion",
+  "consensusSignatureProfile": "ED25519_AND_ML_DSA_65_V1",
   "networkId": 77991234,
   "createdAt": "2026-12-05T00:00:00.000Z",
   "contractRuntime": "(AUTHORIZED_PROFILE de chain/vlock7sin-js/src/koConsensusProfile.js)",
   "nativePolicy": "(compileKoPolicy de chain/contracts-ko/SindraRuntime.ko)",
   "deploymentPolicy": { "schema": "konaet.contract-deployment-policy.v1", "deployers": [{ "address": "v7…", "maxContracts": 1 }] },
-  "validators": [{ "id": "validator-0", "administratorId": "operador-a", "publicKey": "…" }],
+  "validators": [{ "id": "validator-0", "administratorId": "operador-a", "publicKey": "…", "publicIdentity": { "…": "de validator-0.public.json" } }],
   "allocations": [{ "address": "v7… (fundador)", "amountAtomic": "…" }, { "address": "(RESERVE_ADDRESS)", "amountAtomic": "…" }],
   "conversion": { "schema": "konaet-btc-conversion-v1", "bitcoinNetwork": "signet", "checkpoint": "(checkpoint.json)",
     "relayWindow": 144, "confirmations": 2, "minimumSats": "10000", "reserveAtomic": "…",
@@ -59,7 +62,8 @@ Monte o `roster.json` com as quatro chaves públicas, os números da gênese e o
 }
 ```
 
-Os quatro `administratorId` têm de ser diferentes. A soma das alocações é 1.000.000.000 SND, e a
+Os quatro `administratorId` têm de ser diferentes, e cada validador entra com a `publicIdentity`
+híbrida (o gerador recusa a v10 sem ela: `V10_HYBRID_VALIDATORS_REQUIRED`). A soma das alocações é 1.000.000.000 SND, e a
 reserva precisa estar alocada no endereço sem chave da conversão. Depois:
 
 ```sh
@@ -159,7 +163,6 @@ certificados próprios e mTLS de verdade, sobre uma cadeia Bitcoin regtest. Nele
 ## Limites
 
 - A independência dos administradores é declarada no roster, não verificada pelo código.
-- Os validadores assinam os fechamentos só com Ed25519.
 - A interface local do validador e o `/submit` ficam em loopback. Para abrir envios ao público,
   use o [gateway](GATEWAY.md) com autenticação e limites.
 - O código ainda não passou por auditoria externa ([AUDIT-SCOPE.md](AUDIT-SCOPE.md)).

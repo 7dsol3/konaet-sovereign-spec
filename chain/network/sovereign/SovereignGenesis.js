@@ -328,7 +328,8 @@ function materialize(options) {
     || transferAuthorizationProfile !== HYBRID_TRANSFER_PROFILE)) {
     throw new SovereignGenesisError('INVALID_TRANSPORT_SIGNATURE_PROFILE', 'Hybrid transport requires hybrid consensus and transfer authorization.');
   }
-  if (programs && (consensusSignatureProfile !== ED25519_PROFILE || (transferAuthorizationProfile && !converting) || transportSignatureProfile)) {
+  // A v10 aceita validadores híbridos: cada fechamento leva Ed25519 + ML-DSA-65 de cada validador.
+  if (programs && ((consensusSignatureProfile !== ED25519_PROFILE && !converting) || (transferAuthorizationProfile && !converting) || transportSignatureProfile)) {
     throw new SovereignGenesisError('KO_PROGRAM_SIGNATURE_PROFILE', 'Contract consensus currently requires the Ed25519 identity profile.');
   }
   const expectedFormat = converting ? CONVERSION_FORMAT : founded ? FOUNDATION_FORMAT : authorized ? AUTHORIZED_FORMAT : programs ? KO_PROGRAM_FORMAT : nativePolicy ? KO_POLICY_FORMAT
