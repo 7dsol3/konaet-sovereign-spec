@@ -2,8 +2,27 @@
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const path = require('node:path');
 const { createGenesis, HYBRID_PROFILE, HYBRID_TRANSFER_PROFILE, HYBRID_TRANSPORT_PROFILE,
-  HYBRID_BINARY_TRANSPORT_PROFILE } = require('../network/sovereign');
+  HYBRID_BINARY_TRANSPORT_PROFILE, CONVERSION_FORMAT } = require('../network/sovereign');
+const { AUTHORIZED_PROFILE } = require('../vlock7sin-js/src/koConsensusProfile');
+
+// Gênese v10 (conversão BTC → KoBTC → SND) para operadores independentes. Só redes de teste:
+// a conversão com BTC de verdade continua fechada até a revisão externa e o parecer jurídico.
+function buildConversion(roster) {
+  assert.deepEqual(roster.contractRuntime, AUTHORIZED_PROFILE, 'V10_AUTHORIZED_RUNTIME_REQUIRED');
+  assert.ok(roster.nativePolicy && roster.deploymentPolicy, 'V10_POLICIES_REQUIRED');
+  assert.ok(roster.conversion && typeof roster.conversion === 'object', 'V10_CONVERSION_REQUIRED');
+  assert.ok(['signet', 'regtest'].includes(roster.conversion.bitcoinNetwork), 'TEST_BITCOIN_NETWORK_ONLY');
+  assert.equal(roster.consensusSignatureProfile, undefined, 'V10_VALIDATORS_SIGN_WITH_ED25519');
+  assert.equal(roster.transportSignatureProfile, undefined, 'V10_TRANSPORT_PROFILE_UNSUPPORTED');
+  const foundation = roster.foundation ?? JSON.parse(fs.readFileSync(path.join(__dirname, '../network/sovereign/genesis-0.json'), 'utf8'));
+  return createGenesis({ chainName: 'Konaet private independent testnet no value', format: CONVERSION_FORMAT,
+    networkId: roster.networkId, createdAt: roster.createdAt, threshold: 3,
+    contractRuntime: roster.contractRuntime, nativePolicy: roster.nativePolicy, deploymentPolicy: roster.deploymentPolicy,
+    validators: roster.validators.map(row => ({ id: row.id, publicKey: row.publicKey })),
+    allocations: roster.allocations, parameters: roster.parameters, foundation, conversion: roster.conversion });
+}
 
 function build(roster) {
   assert.equal(roster.scope, 'private-testnet-no-value');
@@ -14,6 +33,7 @@ function build(roster) {
     assert.match(row.publicKey, /^[a-f0-9]{64}$/);
     assert.match(row.administratorId, /^[a-zA-Z0-9._-]{3,80}$/);
   }
+  if (roster.format === CONVERSION_FORMAT) return buildConversion(roster);
   const hybridTransfers = roster.transferAuthorizationProfile === HYBRID_TRANSFER_PROFILE;
   const hybridTransport = [HYBRID_TRANSPORT_PROFILE, HYBRID_BINARY_TRANSPORT_PROFILE]
     .includes(roster.transportSignatureProfile);

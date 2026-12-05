@@ -1,3 +1,18 @@
+KONAET 1.17.0 / Operadores independentes na v10 e pacote de auditoria
+
+- **Gênese v10 para operadores independentes** (`chain/scripts/buildIndependentGenesis.js`):
+  o roster público com `format` v10 gera a gênese da conversão. Só redes de teste
+  (`TEST_BITCOIN_NETWORK_ONLY` para a mainnet).
+- **Validador de operador na v10** (`runIndependentValidator.js`): eventos de Bitcoin e de regras
+  de conta pelo `/submit` com a autorização híbrida (e co-autorizações), `GET /bitcoin` e contas
+  `vq…` em `/account`.
+- **Serviço de cabeçalhos** (`tools/kobtc-relay.mjs`, `npm run kobtc-relay`): conta própria,
+  sem carteira. Envia cabeçalhos, abre a rede pelo txid do carimbo e converte pelo txid.
+- **Teste com quatro operadores independentes e mTLS de verdade**
+  (`tests/operator-v10-network.test.mjs`): abertura, conversão, recusas e reinício.
+- **Guia dos operadores** (`OPERADORES-V10.md`) e **escopo da auditoria** para a v10
+  (`AUDIT-SCOPE.md`).
+
 KONAET 1.16.0 / KoBTC rodando com BTC de teste na signet
 
 - **KoBTC na signet** (`KOBTC-SIGNET.md`, `tools/kobtc-signet.mjs`, `npm run kobtc`): quatro

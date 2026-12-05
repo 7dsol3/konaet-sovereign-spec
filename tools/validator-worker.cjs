@@ -2,29 +2,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { crypto: vcrypto } = require('../chain/vlock7sin-js/src');
-const { SovereignNode, RESERVE_ADDRESS } = require('../chain/network/sovereign');
+const { SovereignNode } = require('../chain/network/sovereign');
+const { conversionStatus } = require('../chain/network/sovereign/conversionStatus');
 const { verifyContractReceipt } = require('./verify-contract-receipt.cjs');
 let node;
 let stopping = false;
-/** Estado da conversão visto por este validador: Bitcoin guardado, abertura, lotes e saldos. */
-function btcStatus(current, addresses, hashes) {
-  const state = current.ledger.getState();
-  const conversion = state.conversion;
-  if (!conversion) throw Error('BTC_CONVERSION_NOT_ACTIVE');
-  const relay = conversion.relay; const snapshot = conversion.snapshot();
-  const recent = [];
-  for (let height = relay.best.height; height >= Math.max(0, relay.best.height - 11); height -= 1) {
-    const entry = relay.bestAt(height); if (!entry) break; recent.push({ height, hash: entry.hash });
-  }
-  return { validatorId: current.validatorId, sequence: current.ledger.sequence.toString(10), root: current.ledger.root,
-    peers: current.transport.status().peers.length, paramsHash: conversion.paramsHash, networkTag: conversion.networkTag,
-    opened: conversion.opened, opening: snapshot.opening ?? null, lots: snapshot.lots,
-    bitcoin: { network: relay.network, best: { height: relay.best.height, hash: relay.best.hash }, recent,
-      confirmations: Object.fromEntries(hashes.map((hash) => [hash, relay.confirmations(hash)])) },
-    reserveAtomic: state.getBalance(RESERVE_ADDRESS).toString(),
-    accounts: addresses.map((address) => ({ address, sndAtomic: state.balanceOf(address).toString(),
-      kobtcSats: conversion.kobtcBalance(address).toString(), nonce: /^v7/.test(address) ? state.getNonce(address).toString() : null })) };
-}
 async function close() { if (stopping) return; stopping = true; if (node) await node.close(); process.exit(0); }
 process.on('disconnect', () => { void close(); });
 process.on('SIGTERM', () => { void close(); });
@@ -57,7 +39,7 @@ process.on('message', async message => {
     else if (message.command === 'submit-contract') result = node.submitContract(Buffer.from(message.base64, 'base64'));
     else if (message.command === 'submit-btc') result = node.submitBitcoin(Buffer.from(message.base64, 'base64'),
       { authorization: message.authorization, publicIdentity: message.publicIdentity });
-    else if (message.command === 'btc-status') result = btcStatus(node, message.addresses ?? [], message.hashes ?? []);
+    else if (message.command === 'btc-status') result = conversionStatus(node, { addresses: message.addresses ?? [], hashes: message.hashes ?? [] });
     else if (message.command === 'state') result = node.ledger.getState().snapshot();
     else if (message.command === 'contract') result = node.ledger.getState().contract(message.contractId);
     else if (message.command === 'contracts') result = node.ledger.getState().contracts().map(record => ({ contractId: record.state.contractId,
