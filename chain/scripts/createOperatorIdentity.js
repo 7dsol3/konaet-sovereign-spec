@@ -6,7 +6,8 @@ const path = require('node:path');
 const { crypto: vcrypto } = require('../vlock7sin-js/src');
 const { HybridIdentity } = require('../vlock7sin-js/src/hybridCrypto');
 
-function generate(directory, validatorId) {
+function generate(directory, validatorId, scope = 'private-testnet-no-value') {
+  assert.ok(['private-testnet-no-value', 'konaet-production'].includes(scope), 'UNSUPPORTED_SCOPE');
   assert.match(validatorId, /^validator-[0-9]+$/);
   const base = path.resolve(directory);
   assert.ok(fs.statSync(base).isDirectory() && !fs.lstatSync(base).isSymbolicLink());
@@ -26,7 +27,7 @@ function generate(directory, validatorId) {
     const publicIdentity = { schema: 'konaet.operator-public-identity.v2', validatorId,
       publicKey: identity.publicBytes().toString('hex'), address: identity.address(),
       publicIdentity: hybridIdentity.publicIdentity(),
-      scope: 'private-testnet-no-value', administrativeIndependenceVerified: false };
+      scope, administrativeIndependenceVerified: false };
     mlDsa65PrivateDer = mlDsa65.privateKey.export({ format: 'der', type: 'pkcs8' });
     mlKem768PrivateDer = mlKem768.privateKey.export({ format: 'der', type: 'pkcs8' });
     const consensusSecret = { schema: 'konaet.operator-hybrid-consensus-secret.v1', validatorId,
@@ -45,7 +46,7 @@ function generate(directory, validatorId) {
 }
 
 if (require.main === module) {
-  try { console.log(JSON.stringify(generate(process.argv[2], process.argv[3]), null, 2)); }
+  try { console.log(JSON.stringify(generate(process.argv[2], process.argv[3], process.argv[4]), null, 2)); }
   catch (error) { console.error(error.message); process.exitCode = 1; }
 }
 module.exports = { generate };

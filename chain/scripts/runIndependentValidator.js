@@ -22,6 +22,12 @@ function privateAddress(host) {
   return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
 
+/** Produção só com gênese v10 na mainnet; rede de teste nunca com a mainnet. */
+function scopeMatchesGenesis(scope, genesis) {
+  const mainnet = genesis.conversion?.bitcoinNetwork === 'mainnet';
+  return scope === 'konaet-production' ? mainnet : !mainnet;
+}
+
 function validateShape(config) {
   const allowed = ['schema', 'scope', 'mutualTlsRequired', 'host', 'validatorId', 'genesisSha256',
     'port', 'statusPort', 'peers', 'genesisFile', 'seedFile', 'consensusIdentityFile',
@@ -29,7 +35,7 @@ function validateShape(config) {
   assert.ok(config && typeof config === 'object' && !Array.isArray(config), 'INVALID_CONFIG_OBJECT');
   assert.ok(Object.keys(config).every(key => allowed.includes(key)), 'UNEXPECTED_CONFIG_FIELD');
   assert.equal(config.schema, 'konaet.independent-validator.config.v1');
-  assert.equal(config.scope, 'private-testnet-no-value');
+  assert.ok(['private-testnet-no-value', 'konaet-production'].includes(config.scope), 'UNSUPPORTED_SCOPE');
   assert.equal(config.mutualTlsRequired, true, 'MUTUAL_TLS_REQUIRED');
   assert.ok(privateAddress(config.host), 'PRIVATE_INTERFACE_REQUIRED');
   assert.match(config.validatorId, /^validator-[0-9]+$/);
@@ -67,6 +73,7 @@ function readConfiguration(file) {
   const genesisBytes = fs.readFileSync(owned(config.genesisFile, 262144));
   assert.equal(crypto.createHash('sha256').update(genesisBytes).digest('hex'), config.genesisSha256);
   const genesis = validateGenesis(JSON.parse(genesisBytes.toString('utf8')));
+  assert.ok(scopeMatchesGenesis(config.scope, genesis), 'SCOPE_GENESIS_MISMATCH');
   assert.ok(genesis.validators.some(row => row.id === config.validatorId));
   assert.equal(config.peers.length, genesis.validators.length - 1, 'COMPLETE_PEER_ROSTER_REQUIRED');
   assert.ok(config.peers.every(peer => genesis.validators.some(row => row.id === peer.validatorId)));
@@ -151,7 +158,7 @@ async function start(file) {
     hybridTransportSignatureRequired: node.transport.hybridTransportRequired,
     ...node.status(),
     allValidatorKeysLoaded: false, administrativeIndependenceVerified: false,
-    publicNetwork: false, monetaryValue: false, errors: [...errors] });
+    publicNetwork: false, monetaryValue: config.scope === 'konaet-production', errors: [...errors] });
   let submitWindow = Date.now(), submissions = 0;
   const server = http.createServer({ maxHeaderSize: 8192, headersTimeout: 10000, requestTimeout: 15000,
     keepAliveTimeout: 2000, connectionsCheckingInterval: 1000 }, async (req, res) => {
@@ -255,14 +262,14 @@ if (require.main === module) {
   (async () => {
     if (action === 'check') {
       const { config } = readConfiguration(file);
-      console.log(JSON.stringify({ configuration: 'PASS', validatorId: config.validatorId, mutualTlsRequired: true,
+      console.log(JSON.stringify({ configuration: 'PASS', validatorId: config.validatorId, scope: config.scope, mutualTlsRequired: true,
         administrativeIndependenceVerified: false, started: false }));
     } else if (action === 'run') {
       const runtime = await start(file);
-      console.log(JSON.stringify({ started: true, validatorId: runtime.status().validatorId, scope: 'private-testnet-no-value' }));
+      console.log(JSON.stringify({ started: true, validatorId: runtime.status().validatorId, scope: runtime.status().scope }));
       for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { void runtime.close().then(() => process.exit(0)); });
     } else throw Error('Usage: node scripts/runIndependentValidator.js check|run operator-config.json');
   })().catch(() => { console.error('INDEPENDENT_VALIDATOR_FAILED; inspect the operator configuration locally'); process.exitCode = 1; });
 }
 
-module.exports = { privateAddress, validateShape, readConfiguration, operatorReadiness, start };
+module.exports = { privateAddress, validateShape, scopeMatchesGenesis, readConfiguration, operatorReadiness, start };

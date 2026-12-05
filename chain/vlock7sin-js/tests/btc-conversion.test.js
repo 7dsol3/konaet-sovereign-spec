@@ -116,6 +116,32 @@ test('v10: a gênese leva a conversão, a reserva sem chave e muda a identidade 
   assert.throws(() => validateGenesis(tampered), { code: 'GENESIS_MISMATCH' });
 });
 
+test('opener: só a conta nomeada na gênese abre a rede, e o nome entra na identidade da gênese', () => {
+  const net = v10({ opener: true });
+  assert.equal(net.genesis.conversion.opener, net.relayer.address());
+  const digest = createHash('sha256').update(conv.openingFile(registry(net).paramsHash)).digest();
+  const stamp = R.stampTransaction(digest);
+  const block = net.chain.next({ txs: [stamp] });
+  headers(net, [block, ...mineMany(net.chain, 5)]);
+  const proof = R.otsProof({ digest, txHex: stamp, branch: block.branches[1], index: 1, height: block.height });
+  // Prova certa, conta errada (o fundador inclusive): recusada.
+  assert.throws(() => submitBtc(net.ledger, vcrypto.IdentityKeypair.generate(), KINDS.OPEN, { ots: proof }), { code: 'OPENER_REQUIRED' });
+  assert.throws(() => submitBtc(net.ledger, net.founder, KINDS.OPEN, { ots: proof }), { code: 'OPENER_REQUIRED' });
+  assert.equal(registry(net).opened, false);
+  run(net, KINDS.OPEN, { ots: proof });
+  assert.equal(registry(net).opened, true);
+  // O opener muda os parâmetros e a gênese; um opener mal formado é recusado.
+  const { opener, ...withoutOpener } = net.options.conversion;
+  void opener;
+  assert.notEqual(createGenesis({ ...net.options, conversion: withoutOpener }).genesisId, net.genesis.genesisId);
+  for (const bad of ['vq' + 'a'.repeat(40), 'v7' + 'A'.repeat(32), 7]) {
+    assert.throws(() => createGenesis({ ...net.options, conversion: { ...net.options.conversion, opener: bad } }), { code: 'CONVERSION_PARAMS_INVALID' });
+  }
+  // Sem opener, qualquer conta abre (comportamento das gêneses anteriores).
+  const free = v10();
+  assert.equal(free.genesis.conversion.opener, undefined);
+});
+
 test('ataques: rede fechada, abertura com prova errada, abertura repetida', () => {
   const net = v10();
   const tx = kntc(net, net.founder.address(), 1_000_000n);

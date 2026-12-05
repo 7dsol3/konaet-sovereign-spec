@@ -15,7 +15,7 @@
 proposta no catálogo de ativos da Blockchain.com, validada pelo `check.sh` do próprio
 repositório: [PR #599](https://github.com/blockchain/coin-definitions/pull/599).
 
-**Native Chain · Console 1.20.0 · .ko Studio · Gênese v10**
+**Native Chain · Console 1.21.0 · .ko Studio · Gênese v10**
 
 ![Trilha registrada dos três projetos, calculada e renderizada em MATLAB.](assets/konaet-ecosystem.gif)
 
@@ -35,6 +35,17 @@ e um console que inicia quatro processos validadores no seu computador.
 [Releases](https://github.com/7dsol3/konaet-sovereign-spec/releases)
 
 ![Mapa de alto nível: regras .ko, validação, VLOCK7SIN e estado; Money DNA e ativos com identidades próprias.](assets/konaet-architecture.svg)
+
+## Edição 1.21: produção na mainnet
+
+- **[Produção na mainnet](PRODUCAO.md):** escopo `konaet-production`, só com a mainnet do
+  Bitcoin, 6 confirmações ou mais, mínimo de 10.000 sats e validadores Ed25519 + ML-DSA-65.
+  O status e o gateway passam a mostrar `monetaryValue: true`.
+- **Conta de abertura na gênese (`opener`):** os quatro validadores só aceitam a abertura
+  enviada por essa conta. Na produção ela é obrigatória e fica no computador do fundador.
+- **Lista de produção:** na mainnet, o carimbo de abertura só sai com o parecer jurídico, o
+  relatório da auditoria, as quatro autorizações de operador e a decisão do fundador, todos
+  com sha256 conferido. Testado com quatro validadores e cabeçalhos reais da mainnet.
 
 ## Edição 1.20: validadores pós-quânticos
 

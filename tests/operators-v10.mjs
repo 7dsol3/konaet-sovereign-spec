@@ -23,7 +23,33 @@ const conv = require('../chain/vlock7sin-js/src/btcConversion');
 const btc = require('../tools/kobtc/bitcoin.cjs');
 const { build } = require('../chain/scripts/buildIndependentGenesis');
 const { start } = require('../chain/scripts/runIndependentValidator');
+const spv = require('../chain/vlock7sin-js/src/bitcoinSpv');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Cabeçalhos reais da mainnet (fixture), servidos como uma fonte esplora: 977738..977770. */
+export class MainnetFixture {
+  constructor() {
+    const file = path.join(ROOT, 'chain/vlock7sin-js/tests/fixtures/bitcoin-mainnet.json');
+    this.H = JSON.parse(fs.readFileSync(file, 'utf8')).headers;
+    this.tip = 977770;
+  }
+  time(height) { return spv.parseHeader(this.H[height]).time; }
+  get checkpoint() {
+    return { height: 977748, header: this.H[977748], periodStartTime: this.time(975744),
+      previousTimes: Array.from({ length: 10 }, (_, i) => this.time(977738 + i)) };
+  }
+  async tipHeight() { return this.tip; }
+  async headers(from, to) {
+    const out = [];
+    for (let height = from; height <= Math.min(to, this.tip); height += 1) {
+      const h = spv.parseHeader(this.H[height]);
+      out.push({ height, hash: h.hash, prevHash: h.prevHash, time: h.time, header: this.H[height] });
+    }
+    return out;
+  }
+  async txStatus() { return null; }
+  async utxos() { return []; }
+}
 
 export async function eventually(check, description, timeout = 30000) {
   const until = Date.now() + timeout;
@@ -31,7 +57,8 @@ export async function eventually(check, description, timeout = 30000) {
   assert.fail(description);
 }
 
-export async function operators(t, rate) {
+export async function operators(t, rate, { production = false, opener = production } = {}) {
+  const scope = production ? 'konaet-production' : 'private-testnet-no-value';
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'konaet-v10-operators-'));
   const nodes = []; const configs = []; let reservations;
   t.after(async () => {
@@ -52,15 +79,20 @@ export async function operators(t, rate) {
   // Cada operador gera a própria identidade híbrida na própria pasta e publica só a parte pública.
   const publics = Array.from({ length: 4 }, (_, index) => {
     const directory = path.join(base, `validator-${index}`); fs.mkdirSync(directory);
-    return generateOperatorIdentity(directory, `validator-${index}`);
+    return generateOperatorIdentity(directory, `validator-${index}`, scope);
   });
   const founder = vcrypto.IdentityKeypair.generate();
   const destination = vcrypto.IdentityKeypair.generate().address();
-  const bitcoin = new FakeBitcoin();
+  // O serviço de cabeçalhos do operador 2 tem conta própria; com `opener`, só ela abre a rede.
+  const relayDir = path.join(base, 'relay');
+  const created = createRelayIdentity(relayDir);
+  const bitcoin = production ? new MainnetFixture() : new FakeBitcoin();
   const reserve = 100_000_000n * 1_000_000_000n;
-  const conversion = { schema: conv.SCHEMA, bitcoinNetwork: 'regtest', checkpoint: bitcoin.chain.checkpoint, relayWindow: 144,
-    confirmations: 2, minimumSats: '10000', reserveAtomic: reserve.toString(), rate };
-  const roster = { scope: 'private-testnet-no-value', format: CONVERSION_FORMAT, networkId: 77991234, createdAt: '2026-12-05T00:00:00.000Z',
+  const conversion = { schema: conv.SCHEMA, bitcoinNetwork: production ? 'mainnet' : 'regtest',
+    checkpoint: production ? bitcoin.checkpoint : bitcoin.chain.checkpoint, relayWindow: 144,
+    confirmations: production ? 6 : 2, minimumSats: '10000', reserveAtomic: reserve.toString(), rate,
+    ...(opener ? { opener: created.address } : {}) };
+  const roster = { scope, format: CONVERSION_FORMAT, networkId: 77991234, createdAt: '2026-12-05T00:00:00.000Z',
     contractRuntime: AUTHORIZED_PROFILE, nativePolicy: compileKoPolicy(fs.readFileSync(path.join(ROOT, 'chain/contracts-ko/SindraRuntime.ko'), 'utf8')),
     deploymentPolicy: { schema: 'konaet.contract-deployment-policy.v1', deployers: [{ address: founder.address(), maxContracts: 1 }] },
     consensusSignatureProfile: HYBRID_PROFILE,
@@ -80,7 +112,7 @@ export async function operators(t, rate) {
     fs.copyFileSync(path.join(base, 'ca.pem'), path.join(directory, 'ca.pem'));
     fs.writeFileSync(path.join(directory, 'genesis.json'), genesisBytes);
     fs.writeFileSync(path.join(directory, 'submit.token'), tokens[index]);
-    const config = { schema: 'konaet.independent-validator.config.v1', scope: 'private-testnet-no-value', mutualTlsRequired: true,
+    const config = { schema: 'konaet.independent-validator.config.v1', scope, mutualTlsRequired: true,
       validatorId: `validator-${index}`, host: '127.0.0.1', port: meshPorts[index], statusPort: statusPorts[index],
       genesisFile: 'genesis.json', genesisSha256: crypto.createHash('sha256').update(genesisBytes).digest('hex'),
       seedFile: `validator-${index}.seed`, consensusIdentityFile: `validator-${index}.consensus.secret.json`, caFile: 'ca.pem', certificateFile: 'own.pem', tlsKeyFile: 'own.key', submitTokenFile: 'submit.token', dataDirectory: 'data',
@@ -91,9 +123,7 @@ export async function operators(t, rate) {
   }
   await eventually(() => nodes.every((node) => node.readiness().ready), 'os quatro operadores precisam ver o quórum');
 
-  // O serviço de cabeçalhos do operador 2 tem conta própria e fala só com o validador dele.
-  const relayDir = path.join(base, 'relay');
-  const created = createRelayIdentity(relayDir);
+  // O serviço de cabeçalhos fala só com o validador do operador 2.
   const { identity, hybrid } = loadRelayIdentity(created.seedFile, created.hybridFile);
   assert.equal(identity.address(), created.address);
   const validator = validatorClient({ url: `http://127.0.0.1:${statusPorts[2]}`, token: tokens[2] });
@@ -105,7 +135,7 @@ export async function operators(t, rate) {
   const sameEverywhere = async () => { const rows = await views(); return new Set(rows.map((row) => `${row.sequence}:${row.root}`)).size === 1 ? rows : null; };
 
   const wallet = btc.TestWallet.generate({ network: 'regtest' });
-  const coins = async () => (await bitcoin.utxos(wallet.taprootAddress)).map((row) => ({ ...row, script: wallet.taprootScript.toString('hex') }))
+  const coins = async () => production ? [] : (await bitcoin.utxos(wallet.taprootAddress)).map((row) => ({ ...row, script: wallet.taprootScript.toString('hex') }))
     .concat((await bitcoin.utxos(wallet.address)).map((row) => ({ ...row, script: wallet.script.toString('hex') })));
   return { base, nodes, configs, statusPorts, tokens, bitcoin, relay, validator, views, sameEverywhere, wallet, coins, destination, reserve, genesis, roster, conversion, founder };
 }

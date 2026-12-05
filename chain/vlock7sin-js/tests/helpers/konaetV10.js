@@ -35,7 +35,8 @@ function evidence(sender, signedEvent, identity = hybridOf(sender)) {
   return { authorization: createHybridTransferAuthorization(signedEvent, identity), publicIdentity: identity.publicIdentity() };
 }
 
-function v10({ chain = new R.RegtestChain(), rate = { model: 'fixed', sndAtomicPerBtc: '1000000000000' }, reserve = RESERVE, confirmations = 6, relayWindow = 144 } = {}) {
+function v10({ chain = new R.RegtestChain(), rate = { model: 'fixed', sndAtomicPerBtc: '1000000000000' }, reserve = RESERVE, confirmations = 6, relayWindow = 144, opener = false } = {}) {
+  const relayer = vcrypto.IdentityKeypair.generate();
   const validators = Array.from({ length: 4 }, () => vcrypto.IdentityKeypair.generate());
   const founder = vcrypto.IdentityKeypair.generate();
   const options = {
@@ -46,11 +47,12 @@ function v10({ chain = new R.RegtestChain(), rate = { model: 'fixed', sndAtomicP
     allocations: [{ address: founder.address(), amountAtomic: UNIT.initialSupplyAtomic - reserve }, { address: RESERVE_ADDRESS, amountAtomic: reserve }],
     parameters: { maxActs: 64, maxBytes: 262144, stateSyncChunk: 2, messageRateLimit: 512 },
     foundation: official,
-    conversion: { schema: conv.SCHEMA, bitcoinNetwork: 'regtest', checkpoint: chain.checkpoint, relayWindow, confirmations, minimumSats: '10000', reserveAtomic: reserve.toString(), rate },
+    conversion: { schema: conv.SCHEMA, bitcoinNetwork: 'regtest', checkpoint: chain.checkpoint, relayWindow, confirmations, minimumSats: '10000', reserveAtomic: reserve.toString(), rate,
+      ...(opener ? { opener: relayer.address() } : {}) },
   };
   const genesis = createGenesis(options);
   const ledger = new VlockLedger({ state: stateFromGenesis(genesis), protocolVersion: CONVERSION_PROTOCOL, nativePolicy: genesis.nativePolicy });
-  return { chain, genesis, ledger, options, founder, relayer: vcrypto.IdentityKeypair.generate() };
+  return { chain, genesis, ledger, options, founder, relayer };
 }
 
 function event(ledger, sender, kind, payload) {

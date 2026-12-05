@@ -13,7 +13,7 @@ nem o fundador.
 > Bitcoin e ninguém consegue recuperá-lo, nem a Konaet. O KoBTC não tem resgate
 > e o SND pode valer zero. Esta edição traz o protocolo e os testes. Abrir a
 > conversão na mainnet do Bitcoin para o público depende de revisão externa e
-> de orientação jurídica.
+> de orientação jurídica, registradas na [lista de produção](PRODUCAO.md).
 
 ```mermaid
 flowchart LR
@@ -34,7 +34,7 @@ conta, inclusive nos atos da conversão, e o campo `conversion`:
 
 | Campo | Conteúdo |
 | --- | --- |
-| `bitcoinNetwork` | `mainnet` (regras reais) ou `regtest` (só para testes) |
+| `bitcoinNetwork` | `mainnet` (regras reais), `signet` ou `regtest` (só para testes) |
 | `checkpoint` | bloco de partida do observador: altura, cabeçalho de 80 bytes, início do período de dificuldade e os 10 tempos anteriores |
 | `relayWindow` | quantos blocos recentes o observador guarda (144 a 4032) |
 | `confirmations` | confirmações exigidas (1 a 100) |
@@ -42,6 +42,7 @@ conta, inclusive nos atos da conversão, e o campo `conversion`:
 | `reserveAtomic` | SND da reserva, alocado na conta da reserva |
 | `rate` | `window` (janela proporcional, blocos `startHeight` a `endHeight`) ou `fixed` (`sndAtomicPerBtc`) |
 | `genesisAccountsRoot` | raiz das contas iniciais, calculada pelo construtor da gênese |
+| `opener` (opcional) | conta `v7…` que envia a abertura; sem ele, qualquer conta abre. Obrigatório na [produção](PRODUCAO.md) |
 
 A reserva fica no endereço `RESERVE_ADDRESS`, derivado do texto fixo
 `KONAET/BTC-CONVERSION/RESERVE/v1`. Nenhuma chave pública produz esse endereço,
