@@ -9,6 +9,10 @@ const { validateGenesis } = require('../chain/network/sovereign/SovereignGenesis
 const { validateContract, validateContractState } = require('../chain/ko-program/runtime.js');
 const { decodeEvent } = require('../chain/vlock7sin-js/src/event.js');
 const MAX_TRANSACTION_BYTES = 65536;
+// Na v10 a transação vai num envelope JSON com a autorização híbrida (ML-DSA-65); uma prova de
+// conversão leva a transação do Bitcoin inteira.
+const MAX_ENVELOPE_BYTES = 262144;
+const ACCOUNT = /^(v7[a-z2-7]{32}|vq[a-z2-7]{52})$/;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const HEX = /^[0-9a-f]{64}$/;
 const DECIMAL = /^(0|[1-9][0-9]{0,38})$/;
@@ -88,10 +92,43 @@ function readyView(data) {
     'pendingTransactions', 'pendingAgeMs', 'tlsExpiresAt', 'reason'].map(key => [key, data[key]]));
 }
 function accountView(data, address) {
+  const merkle = address.startsWith('vq');
   check(record(data) && data.address === address && typeof data.balanceAtomic === 'string' && DECIMAL.test(data.balanceAtomic)
-    && typeof data.nonce === 'string' && DECIMAL.test(data.nonce) && typeof data.sequence === 'string'
-    && DECIMAL.test(data.sequence) && HEX.test(data.root), 'UPSTREAM_INVALID_RESPONSE');
-  return { address, balanceAtomic: data.balanceAtomic, nonce: data.nonce, sequence: data.sequence, root: data.root };
+    && (merkle ? data.nonce === null : typeof data.nonce === 'string' && DECIMAL.test(data.nonce)) && typeof data.sequence === 'string'
+    && DECIMAL.test(data.sequence) && HEX.test(data.root)
+    && (data.kobtcSats === undefined || (typeof data.kobtcSats === 'string' && DECIMAL.test(data.kobtcSats))), 'UPSTREAM_INVALID_RESPONSE');
+  return { address, balanceAtomic: data.balanceAtomic, nonce: data.nonce, sequence: data.sequence, root: data.root,
+    ...(data.kobtcSats !== undefined ? { kobtcSats: data.kobtcSats } : {}) };
+}
+/** Estado da conversão em leitura pública: só campos conhecidos, com tamanho limitado. */
+function bitcoinView(data) {
+  check(record(data) && typeof data.opened === 'boolean' && record(data.bitcoin) && record(data.bitcoin.best)
+    && Number.isSafeInteger(data.bitcoin.best.height) && HEX.test(data.bitcoin.best.hash) && /^[0-9a-f]{16}$/.test(data.networkTag)
+    && HEX.test(data.paramsHash) && DECIMAL.test(data.reserveAtomic) && Array.isArray(data.lots) && data.lots.length <= 5000
+    && DECIMAL.test(data.sequence) && HEX.test(data.root) && record(data.rate), 'UPSTREAM_INVALID_RESPONSE');
+  const lots = data.lots.map((lot) => {
+    check(record(lot) && /^[0-9a-f]{64}:[0-9]{1,10}$/.test(lot.outpoint) && Number.isSafeInteger(lot.height) && DECIMAL.test(lot.sats)
+      && ACCOUNT.test(lot.destination) && DECIMAL.test(lot.sndAtomic) && typeof lot.claimed === 'boolean', 'UPSTREAM_INVALID_RESPONSE');
+    return { outpoint: lot.outpoint, height: lot.height, sats: lot.sats, destination: lot.destination, sndAtomic: lot.sndAtomic, claimed: lot.claimed };
+  });
+  const rate = data.rate.model === 'window'
+    ? { model: 'window', startHeight: data.rate.startHeight, endHeight: data.rate.endHeight, windowSats: data.rate.windowSats,
+      open: data.rate.open === true, claimable: data.rate.claimable === true, satsPerSnd: data.rate.satsPerSnd }
+    : { model: 'fixed', sndAtomicPerBtc: data.rate.sndAtomicPerBtc };
+  check(rate.model === 'fixed' ? DECIMAL.test(rate.sndAtomicPerBtc) : DECIMAL.test(rate.windowSats) && /^[0-9]{1,30}\.[0-9]{8}$/.test(rate.satsPerSnd), 'UPSTREAM_INVALID_RESPONSE');
+  return { schema: 'konaet.gateway-bitcoin.v1', sequence: data.sequence, root: data.root, opened: data.opened,
+    bitcoin: { network: data.bitcoin.network, best: { height: data.bitcoin.best.height, hash: data.bitcoin.best.hash } },
+    networkTag: data.networkTag, paramsHash: data.paramsHash, reserveAtomic: data.reserveAtomic, rate, lots, monetaryValue: false };
+}
+/** Envelope v10: evento assinado + autorização híbrida; confere o formato antes de gastar o operador. */
+function envelopeEvent(bytes) {
+  const envelope = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  check(record(envelope) && Object.keys(envelope).every((key) => ['eventBase64', 'authorization', 'publicIdentity', 'coAuthorizations'].includes(key))
+    && typeof envelope.eventBase64 === 'string' && record(envelope.authorization) && record(envelope.publicIdentity)
+    && (envelope.coAuthorizations === undefined || (Array.isArray(envelope.coAuthorizations) && envelope.coAuthorizations.length <= 16)), 'INVALID_ENVELOPE');
+  const eventBytes = Buffer.from(envelope.eventBase64, 'base64');
+  check(eventBytes.length > 0 && eventBytes.toString('base64') === envelope.eventBase64, 'INVALID_ENVELOPE');
+  return decodeEvent(eventBytes);
 }
 function contractView(data, id) {
   check(record(data) && HEX.test(data.root) && typeof data.sequence === 'string' && DECIMAL.test(data.sequence), 'UPSTREAM_INVALID_RESPONSE');
@@ -100,7 +137,7 @@ function contractView(data, id) {
   return { artifact, state, sequence: data.sequence, root: data.root };
 }
 
-function upstreamRequest(origin, route, { body, submitToken, timeoutMs }) {
+function upstreamRequest(origin, route, { body, submitToken, timeoutMs, contentType = 'application/octet-stream' }) {
   return new Promise((resolve, reject) => {
     let response, finished = false;
     const done = (error, value) => {
@@ -108,7 +145,7 @@ function upstreamRequest(origin, route, { body, submitToken, timeoutMs }) {
       if (error) { response?.destroy(); request.destroy(); reject(error); } else resolve(value);
     };
     const request = http.request(origin + route, { method: body ? 'POST' : 'GET', maxHeaderSize: 8192,
-      headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/octet-stream', 'Content-Length': body.length,
+      headers: { Accept: 'application/json', ...(body ? { 'Content-Type': contentType, 'Content-Length': body.length,
         Authorization: `Bearer ${submitToken}` } : {}) } }, incoming => {
       response = incoming;
       if (!/^application\/json(?:\s*;|$)/i.test(incoming.headers['content-type'] || '')
@@ -132,7 +169,7 @@ function upstreamRequest(origin, route, { body, submitToken, timeoutMs }) {
   });
 }
 
-function readTransaction(req, timeoutMs) {
+function readTransaction(req, timeoutMs, maximum = MAX_TRANSACTION_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = []; let bytes = 0, finished = false;
     const done = (error, value) => {
@@ -140,7 +177,7 @@ function readTransaction(req, timeoutMs) {
       req.removeListener('data', data); req.removeListener('end', end); req.removeListener('aborted', aborted); req.removeListener('error', aborted);
       if (error) { req.pause(); reject(error); } else resolve(value);
     };
-    const data = chunk => { bytes += chunk.length; if (bytes > MAX_TRANSACTION_BYTES) done(Error('TRANSACTION_TOO_LARGE')); else chunks.push(chunk); };
+    const data = chunk => { bytes += chunk.length; if (bytes > maximum) done(Error('TRANSACTION_TOO_LARGE')); else chunks.push(chunk); };
     const end = () => done(bytes === 0 ? Error('EMPTY_TRANSACTION') : null, Buffer.concat(chunks));
     const aborted = () => done(Error('TRANSACTION_INTERRUPTED'));
     const timer = setTimeout(() => done(Error('TRANSACTION_TIMEOUT')), timeoutMs);
@@ -189,7 +226,8 @@ export async function startGateway(options) {
     if (req.method === 'GET' && req.url === '/api/status') route = '/status';
     else if (req.method === 'GET' && req.url === '/api/genesis') route = '/genesis';
     else if (req.method === 'GET' && req.url === '/health/ready') route = '/health/ready';
-    else if (req.method === 'GET' && /^\/api\/account\/v7[a-z2-7]{32}$/.test(req.url)) route = req.url.slice(4);
+    else if (req.method === 'GET' && /^\/api\/account\/(v7[a-z2-7]{32}|vq[a-z2-7]{52})$/.test(req.url)) route = req.url.slice(4);
+    else if (req.method === 'GET' && req.url === '/api/bitcoin') route = '/bitcoin';
     else if (req.method === 'GET' && /^\/api\/contract\/[0-9a-f]{64}$/.test(req.url)) route = req.url.slice(4);
     else if (isSubmission) route = '/submit';
     else { reply(404, { code: 'ENDPOINT_NOT_FOUND' }, true); return; }
@@ -198,18 +236,20 @@ export async function startGateway(options) {
       reply(400, { code: 'GET_BODY_REFUSED' }, true); return;
     }
     if (isSubmission && ++submissions > transactionsPerMinute) { reply(429, { code: 'TRANSACTION_RATE_LIMITED' }, true); return; }
-    if (isSubmission && req.headers['content-type'] !== 'application/octet-stream') { reply(415, { code: 'SIGNED_WIRE_REQUIRED' }, true); return; }
-    if (isSubmission && Number(req.headers['content-length'] || 0) > MAX_TRANSACTION_BYTES) { reply(413, { code: 'TRANSACTION_TOO_LARGE' }, true); return; }
+    const hybridEnvelope = isSubmission && req.headers['content-type'] === 'application/json';
+    if (isSubmission && !hybridEnvelope && req.headers['content-type'] !== 'application/octet-stream') { reply(415, { code: 'SIGNED_WIRE_REQUIRED' }, true); return; }
+    const maximum = hybridEnvelope ? MAX_ENVELOPE_BYTES : MAX_TRANSACTION_BYTES;
+    if (isSubmission && Number(req.headers['content-length'] || 0) > maximum) { reply(413, { code: 'TRANSACTION_TOO_LARGE' }, true); return; }
     active++;
     try {
-      const body = isSubmission ? await readTransaction(req, timeoutMs) : undefined;
+      const body = isSubmission ? await readTransaction(req, timeoutMs, maximum) : undefined;
       if (isSubmission) {
         try {
-          const event = decodeEvent(body);
+          const event = hybridEnvelope ? envelopeEvent(body) : decodeEvent(body);
           event.assertValid({ expectedNetworkId: event.networkId, expectedStateSuite: event.stateSuite });
         } catch { reply(400, { code: 'INVALID_SIGNED_TRANSACTION' }); return; }
       }
-      const result = await upstreamRequest(upstream, route, { body, submitToken, timeoutMs });
+      const result = await upstreamRequest(upstream, route, { body, submitToken, timeoutMs, contentType: hybridEnvelope ? 'application/json' : 'application/octet-stream' });
       if (route === '/health/ready' && [200, 503].includes(result.status)) {
         const ready = readyView(result.data);
         check(ready.ready === (result.status === 200) && (ready.ready ? ready.reason === 'READY' : ready.reason !== 'READY'), 'UPSTREAM_INVALID_RESPONSE');
@@ -219,13 +259,14 @@ export async function startGateway(options) {
         reply(202, { accepted: true, transactionId: result.data.transactionId, finalized: false });
       } else if (isSubmission && [400, 403, 415, 429].includes(result.status)) {
         reply(result.status, { code: result.status === 429 ? 'OPERATOR_RATE_LIMITED' : 'TRANSACTION_REFUSED' });
-      } else if (result.status === 404 && /^\/(account|contract)\//.test(route)) reply(404, { code: 'RESOURCE_NOT_FOUND' });
+      } else if (result.status === 404 && (/^\/(account|contract)\//.test(route) || route === '/bitcoin')) reply(404, { code: 'RESOURCE_NOT_FOUND' });
       else {
         check(result.status === 200 && !isSubmission, 'UPSTREAM_INVALID_RESPONSE');
         if (route === '/status') reply(200, statusView(result.data));
         else if (route === '/genesis') reply(200, validateGenesis(result.data));
         else if (route.startsWith('/account/')) reply(200, accountView(result.data, route.slice('/account/'.length)));
         else if (route.startsWith('/contract/')) reply(200, contractView(result.data, route.slice('/contract/'.length)));
+        else if (route === '/bitcoin') reply(200, bitcoinView(result.data));
       }
     } catch (error) {
       const code = error.message;
