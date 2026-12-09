@@ -44,7 +44,7 @@ jobs:
       - name: Reject substituted evidence and exercise isolated finality
         shell: pwsh
         run: ./ecosystem/Test-KonaetEvidence.ps1 -Finalize
-      - uses: matlab-actions/setup-matlab@f9e43010f1ae678f7cfa0542fe2a4f60f7d1ad8d
+      - uses: matlab-actions/setup-matlab@561cd5a9cb2e0fad85552fa38f63101ac36c8e17
         with:
           release: R2026b
           cache: true
