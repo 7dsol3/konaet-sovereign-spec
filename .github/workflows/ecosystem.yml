@@ -48,7 +48,7 @@ jobs:
         with:
           release: R2026b
           cache: true
-      - uses: matlab-actions/run-command@bfa857648f4895aa98a446fe41c85e0788421ed5
+      - uses: matlab-actions/run-command@3a38b0a384acc7d5809d8ba153596caa17e91ae8
         with:
           command: addpath('ecosystem/matlab'); test_ecosystem(pwd,fullfile(pwd,'.dependencies/laboratory'),fullfile(pwd,'.dependencies/bot'),fullfile(pwd,'artifacts/ecosystem'));
       - name: Finalize this MATLAB event using the unchanged Sovereign runtime
